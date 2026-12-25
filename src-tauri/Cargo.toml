@@ -1,0 +1,25 @@
+[package]
+name = "musicpe-app"
+version.workspace = true
+edition.workspace = true
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+provider-core.workspace = true
+provider-netease = { path = "../crates/provider-netease" }
+provider-qqmusic = { path = "../crates/provider-qqmusic" }
+player-engine = { path = "../crates/player-engine" }
+parking_lot.workspace = true
+serde.workspace = true
+tauri = "2"
+thiserror.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+tempfile = "3"
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

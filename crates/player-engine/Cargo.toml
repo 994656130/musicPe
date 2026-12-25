@@ -1,0 +1,24 @@
+[package]
+name = "player-engine"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+provider-core.workspace = true
+async-stream = "0.3"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query"] }
+fastrand = "2"
+futures-core = "0.3"
+parking_lot.workspace = true
+percent-encoding = "2"
+reqwest.workspace = true
+rusqlite = { workspace = true, features = ["fallible_uint"] }
+serde.workspace = true
+serde_json.workspace = true
+strsim = "0.11"
+tempfile = "3"
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "net", "rt-multi-thread", "macros"] }
+tower-http = { version = "0.6", features = ["fs"] }
+unicode-normalization = "0.1"
+uuid = { version = "1", features = ["v4"] }

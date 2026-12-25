@@ -1,0 +1,294 @@
+use player_engine::{CacheStats, QueueState, Settings, matcher::rank_candidates};
+use provider_core::{
+    AudioQuality, AuthAccount, FallbackMatch, HomeFeed, LyricDocument, Platform, Playlist,
+    QrLoginSession, QrLoginStatus, SearchResult, Track,
+};
+use tauri::{State, Window};
+
+use crate::{
+    AppResult, AppState,
+    playback::{self, PlaybackPayload},
+};
+
+#[tauri::command]
+pub fn get_accounts(state: State<'_, AppState>) -> Vec<AuthAccount> {
+    [Platform::Netease, Platform::QqMusic]
+        .into_iter()
+        .filter_map(|platform| state.provider(platform).current_account())
+        .collect()
+}
+
+#[tauri::command]
+pub async fn start_qr_login(
+    state: State<'_, AppState>,
+    platform: Platform,
+) -> AppResult<QrLoginSession> {
+    Ok(state.provider(platform).start_qr_login().await?)
+}
+
+#[tauri::command]
+pub async fn poll_qr_login(
+    state: State<'_, AppState>,
+    platform: Platform,
+    key: String,
+) -> AppResult<QrLoginStatus> {
+    let status = state.provider(platform).poll_qr_login(&key).await?;
+    if let QrLoginStatus::Confirmed(account) = &status {
+        state.save_account(account)?;
+    }
+    Ok(status)
+}
+
+#[tauri::command]
+pub async fn login_with_cookie(
+    state: State<'_, AppState>,
+    platform: Platform,
+    cookie: String,
+) -> AppResult<AuthAccount> {
+    let account = state
+        .provider(platform)
+        .login_with_cookie(cookie.trim())
+        .await?;
+    state.save_account(&account)?;
+    Ok(account)
+}
+
+#[tauri::command]
+pub fn logout_account(state: State<'_, AppState>, platform: Platform) -> AppResult<()> {
+    state.store.remove_account(platform)?;
+    state.provider(platform).logout();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn get_home_feed(state: State<'_, AppState>, platform: Platform) -> AppResult<HomeFeed> {
+    Ok(state.provider(platform).home_feed().await?)
+}
+
+#[tauri::command]
+pub async fn get_user_playlists(
+    state: State<'_, AppState>,
+    platform: Platform,
+) -> AppResult<Vec<Playlist>> {
+    Ok(state.provider(platform).user_playlists().await?)
+}
+
+#[tauri::command]
+pub async fn get_playlist_detail(
+    state: State<'_, AppState>,
+    platform: Platform,
+    raw_id: String,
+) -> AppResult<(Playlist, Vec<Track>)> {
+    Ok(state.provider(platform).playlist_detail(&raw_id).await?)
+}
+
+#[tauri::command]
+pub async fn search_music(
+    state: State<'_, AppState>,
+    platform: Platform,
+    keyword: String,
+    limit: usize,
+    offset: usize,
+) -> AppResult<SearchResult> {
+    Ok(state
+        .provider(platform)
+        .search(&keyword, limit, offset)
+        .await?)
+}
+
+#[tauri::command]
+pub async fn get_lyrics(
+    state: State<'_, AppState>,
+    platform: Platform,
+    raw_id: String,
+) -> AppResult<LyricDocument> {
+    Ok(state.provider(platform).lyrics(&raw_id).await?)
+}
+
+#[tauri::command]
+pub async fn prepare_track_playback(
+    state: State<'_, AppState>,
+    track: Track,
+    quality: AudioQuality,
+) -> AppResult<PlaybackPayload> {
+    playback::prepare(
+        &state.store,
+        &state.proxy,
+        state.provider(track.platform),
+        state.provider(track.platform.other()),
+        track,
+        quality,
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn search_fallback_candidates(
+    state: State<'_, AppState>,
+    track: Track,
+) -> AppResult<Vec<FallbackMatch>> {
+    let tracks = playback::candidates(state.provider(track.platform.other()), &track).await?;
+    Ok(rank_candidates(&track, &tracks))
+}
+
+#[tauri::command]
+pub fn set_manual_fallback(
+    state: State<'_, AppState>,
+    source_track: Track,
+    target_track: Track,
+) -> AppResult<FallbackMatch> {
+    playback::save_manual(&state.store, source_track, target_track)
+}
+
+#[tauri::command]
+pub fn clear_fallback(state: State<'_, AppState>, source_track_id: String) -> AppResult<()> {
+    Ok(state.store.clear_fallback(&source_track_id)?)
+}
+
+#[tauri::command]
+pub fn get_queue(state: State<'_, AppState>) -> QueueState {
+    state.queue.lock().state().clone()
+}
+
+#[tauri::command]
+pub fn set_queue(
+    state: State<'_, AppState>,
+    items: Vec<Track>,
+    current_index: Option<usize>,
+) -> AppResult<QueueState> {
+    state.change_queue(|q| q.set_queue(items, current_index))
+}
+
+#[tauri::command]
+pub fn enqueue_next(state: State<'_, AppState>, track: Track) -> AppResult<QueueState> {
+    state.change_queue(|q| {
+        q.insert_next(track);
+        Ok(())
+    })
+}
+
+#[tauri::command]
+pub fn append_queue(state: State<'_, AppState>, track: Track) -> AppResult<QueueState> {
+    state.change_queue(|q| {
+        q.append(track);
+        Ok(())
+    })
+}
+
+#[tauri::command]
+pub fn remove_from_queue(state: State<'_, AppState>, index: usize) -> AppResult<QueueState> {
+    state.change_queue(|q| q.remove(index))
+}
+
+#[tauri::command]
+pub fn reorder_queue(state: State<'_, AppState>, from: usize, to: usize) -> AppResult<QueueState> {
+    state.change_queue(|q| q.reorder(from, to))
+}
+
+#[tauri::command]
+pub fn set_queue_index(state: State<'_, AppState>, index: usize) -> AppResult<QueueState> {
+    state.change_queue(|q| q.set_current(index))
+}
+
+#[tauri::command]
+pub fn queue_next(state: State<'_, AppState>, auto_advance: bool) -> AppResult<QueueState> {
+    state.change_queue(|q| {
+        q.next(auto_advance);
+        Ok(())
+    })
+}
+
+#[tauri::command]
+pub fn queue_prev(state: State<'_, AppState>) -> AppResult<QueueState> {
+    state.change_queue(|q| {
+        q.prev();
+        Ok(())
+    })
+}
+
+#[tauri::command]
+pub fn toggle_shuffle(state: State<'_, AppState>) -> AppResult<QueueState> {
+    state.change_queue(|q| {
+        q.toggle_shuffle();
+        Ok(())
+    })
+}
+
+#[tauri::command]
+pub fn cycle_repeat(state: State<'_, AppState>) -> AppResult<QueueState> {
+    state.change_queue(|q| {
+        q.cycle_repeat();
+        Ok(())
+    })
+}
+
+#[tauri::command]
+pub fn get_recent_tracks(state: State<'_, AppState>) -> AppResult<Vec<Track>> {
+    Ok(state.store.recent_tracks()?)
+}
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, AppState>) -> AppResult<Settings> {
+    Ok(state.store.settings()?)
+}
+
+#[tauri::command]
+pub async fn update_settings(
+    state: State<'_, AppState>,
+    settings: Settings,
+) -> AppResult<Settings> {
+    state.store.save_settings(&settings)?;
+    state.proxy.trim_cache().await?;
+    Ok(settings)
+}
+
+#[tauri::command]
+pub fn get_cache_stats(state: State<'_, AppState>) -> AppResult<CacheStats> {
+    Ok(state.store.cache_stats()?)
+}
+
+#[tauri::command]
+pub async fn clear_cache(state: State<'_, AppState>) -> AppResult<()> {
+    Ok(state.proxy.clear_cache().await?)
+}
+
+#[tauri::command]
+pub fn export_backup(
+    state: State<'_, AppState>,
+    include_cookies: Option<bool>,
+) -> AppResult<String> {
+    Ok(state
+        .store
+        .export_backup_json_with_cookies(include_cookies.unwrap_or(false))?)
+}
+
+#[tauri::command]
+pub async fn import_backup(
+    state: State<'_, AppState>,
+    json: String,
+    include_cookies: Option<bool>,
+) -> AppResult<()> {
+    state
+        .import_backup(&json, include_cookies.unwrap_or(false))
+        .await
+}
+
+#[tauri::command]
+pub fn window_minimize(window: Window) -> AppResult<()> {
+    Ok(window.minimize()?)
+}
+
+#[tauri::command]
+pub fn window_toggle_maximize(window: Window) -> AppResult<()> {
+    if window.is_maximized()? {
+        window.unmaximize()?;
+    } else {
+        window.maximize()?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn window_close(window: Window) -> AppResult<()> {
+    Ok(window.close()?)
+}

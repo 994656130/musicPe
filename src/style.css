@@ -1,0 +1,41 @@
+body {
+  margin: 0;
+  color: #142a30;
+  font-family: "SF Pro Display", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+}
+
+main {
+  display: grid;
+  place-content: center;
+  min-height: 100dvh;
+  user-select: none;
+}
+
+h1 {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+
+header {
+  position: fixed;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+}
+
+button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 36px;
+  color: inherit;
+  border: 0;
+  background: transparent;
+}
+
+button:hover { background: #e8f4f2; }
+button:last-child:hover { color: white; background: #c42b1c; }
