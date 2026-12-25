@@ -82,3 +82,66 @@ export const getCoverProxyUrl = async (url: string): Promise<string> => {
 export const windowMinimize = () => invoke<void>('window_minimize');
 export const windowToggleMaximize = () => invoke<void>('window_toggle_maximize');
 export const windowClose = () => invoke<void>('window_close');
+
+// ---- Android Media3 原生后台音频 ----
+export interface NativeLoadPayload {
+  url: string;
+  title: string;
+  artist: string;
+  album: string | null;
+  coverUrl: string | null;
+  durationMs: number;
+  autoplay: boolean;
+  loopOne: boolean;
+  volume: number;
+}
+
+export interface NativeAudioState {
+  isPlaying: boolean;
+  positionMs: number;
+  durationMs: number;
+  volume: number;
+  loopOne: boolean;
+}
+
+export type NativeAudioEvent =
+  | { type: 'state'; isPlaying: boolean; positionMs: number; durationMs: number }
+  | { type: 'ended' }
+  | { type: 'control'; action: 'play' | 'pause' | 'toggle' | 'next' | 'prev' | 'stop' }
+  | { type: 'error'; message: string };
+
+export const nativeAudioAvailable = () =>
+  isTauri() ? invoke<boolean>('native_audio_available').catch(() => false) : Promise.resolve(false);
+export const nativeAudioLoad = (payload: NativeLoadPayload) =>
+  invoke<void>('native_audio_load', { payload });
+export const nativeAudioPlay = () => invoke<void>('native_audio_play');
+export const nativeAudioPause = () => invoke<void>('native_audio_pause');
+export const nativeAudioSeek = (positionMs: number) =>
+  invoke<void>('native_audio_seek', { payload: { positionMs: Math.max(0, Math.round(positionMs)) } });
+export const nativeAudioSetVolume = (volume: number) =>
+  invoke<void>('native_audio_set_volume', { payload: { volume } });
+export const nativeAudioSetLoop = (loopOne: boolean) =>
+  invoke<void>('native_audio_set_loop', { payload: { loopOne } });
+export const nativeAudioGetState = () => invoke<NativeAudioState>('native_audio_get_state');
+
+export type NativeAudioListener = (event: NativeAudioEvent) => void;
+
+const nativeAudioListeners = new Set<NativeAudioListener>();
+
+declare global {
+  interface Window {
+    __musicpeNativeAudio?: NativeAudioListener;
+  }
+}
+
+/** Kotlin → WebView 事件桥：单一全局回调分发到所有订阅者，避免相互覆盖。 */
+export const subscribeNativeAudio = (listener: NativeAudioListener): (() => void) => {
+  nativeAudioListeners.add(listener);
+  window.__musicpeNativeAudio = (event) => {
+    for (const item of [...nativeAudioListeners]) item(event);
+  };
+  return () => {
+    nativeAudioListeners.delete(listener);
+    if (nativeAudioListeners.size === 0) delete window.__musicpeNativeAudio;
+  };
+};

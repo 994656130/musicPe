@@ -3,10 +3,17 @@ use provider_core::{
     AudioQuality, AuthAccount, FallbackMatch, HomeFeed, LyricDocument, Platform, Playlist,
     QrLoginSession, QrLoginStatus, SearchResult, Track,
 };
-use tauri::{State, Window};
+#[cfg(target_os = "android")]
+use tauri::{AppHandle, Manager};
+use tauri::State;
+#[cfg(desktop)]
+use tauri::Window;
 
 use crate::{
     AppResult, AppState,
+    mobile_audio::{
+        LoopPayload, MobileAudio, NativeAudioState, NativeLoadPayload, SeekPayload, VolumePayload,
+    },
     playback::{self, PlaybackPayload},
     smtc::MediaBridge,
 };
@@ -311,11 +318,19 @@ pub fn get_cover_proxy_url(state: State<'_, AppState>, url: String) -> String {
     state.proxy.cover_url(&url)
 }
 
+#[cfg(desktop)]
 #[tauri::command]
 pub fn window_minimize(window: Window) -> AppResult<()> {
     Ok(window.minimize()?)
 }
 
+#[cfg(not(desktop))]
+#[tauri::command]
+pub fn window_minimize() -> AppResult<()> {
+    Ok(())
+}
+
+#[cfg(desktop)]
 #[tauri::command]
 pub fn window_toggle_maximize(window: Window) -> AppResult<()> {
     if window.is_maximized()? {
@@ -326,7 +341,134 @@ pub fn window_toggle_maximize(window: Window) -> AppResult<()> {
     Ok(())
 }
 
+#[cfg(not(desktop))]
+#[tauri::command]
+pub fn window_toggle_maximize() -> AppResult<()> {
+    Ok(())
+}
+
+#[cfg(desktop)]
 #[tauri::command]
 pub fn window_close(window: Window) -> AppResult<()> {
     Ok(window.close()?)
+}
+
+#[cfg(not(desktop))]
+#[tauri::command]
+pub fn window_close() -> AppResult<()> {
+    Ok(())
+}
+
+#[tauri::command]
+pub fn native_audio_available() -> bool {
+    MobileAudio::<tauri::Wry>::is_available()
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn native_audio_load(app: AppHandle, payload: NativeLoadPayload) -> AppResult<()> {
+    app.state::<MobileAudio<tauri::Wry>>()
+        .load(payload)
+        .await
+        .map_err(crate::AppError::NativeAudio)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub fn native_audio_load(payload: NativeLoadPayload) -> AppResult<()> {
+    let _ = payload;
+    Ok(())
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn native_audio_play(app: AppHandle) -> AppResult<()> {
+    app.state::<MobileAudio<tauri::Wry>>()
+        .play()
+        .await
+        .map_err(crate::AppError::NativeAudio)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub fn native_audio_play() -> AppResult<()> {
+    Ok(())
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn native_audio_pause(app: AppHandle) -> AppResult<()> {
+    app.state::<MobileAudio<tauri::Wry>>()
+        .pause()
+        .await
+        .map_err(crate::AppError::NativeAudio)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub fn native_audio_pause() -> AppResult<()> {
+    Ok(())
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn native_audio_seek(app: AppHandle, payload: SeekPayload) -> AppResult<()> {
+    app.state::<MobileAudio<tauri::Wry>>()
+        .seek(payload)
+        .await
+        .map_err(crate::AppError::NativeAudio)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub fn native_audio_seek(payload: SeekPayload) -> AppResult<()> {
+    let _ = payload;
+    Ok(())
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn native_audio_set_volume(app: AppHandle, payload: VolumePayload) -> AppResult<()> {
+    app.state::<MobileAudio<tauri::Wry>>()
+        .set_volume(payload)
+        .await
+        .map_err(crate::AppError::NativeAudio)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub fn native_audio_set_volume(payload: VolumePayload) -> AppResult<()> {
+    let _ = payload;
+    Ok(())
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn native_audio_set_loop(app: AppHandle, payload: LoopPayload) -> AppResult<()> {
+    app.state::<MobileAudio<tauri::Wry>>()
+        .set_loop(payload)
+        .await
+        .map_err(crate::AppError::NativeAudio)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub fn native_audio_set_loop(payload: LoopPayload) -> AppResult<()> {
+    let _ = payload;
+    Ok(())
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn native_audio_get_state(app: AppHandle) -> AppResult<NativeAudioState> {
+    app.state::<MobileAudio<tauri::Wry>>()
+        .get_state()
+        .await
+        .map_err(crate::AppError::NativeAudio)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub fn native_audio_get_state() -> AppResult<NativeAudioState> {
+    Ok(NativeAudioState::default())
 }

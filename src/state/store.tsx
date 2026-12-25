@@ -27,6 +27,12 @@ import type {
 } from '../types/music';
 import { mixLists, QUALITY_ORDER } from '../utils/format';
 
+declare global {
+  interface Window {
+    __musicpeHandleBack?: () => boolean;
+  }
+}
+
 export type Filter = 'all' | Platform;
 export type PageKind = 'home' | 'search' | 'charts' | 'recent' | 'cache' | 'my' | 'playlist';
 export type DialogName = 'account' | 'fallback' | 'settings';
@@ -475,12 +481,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (!isTauri()) return;
     let alive = true;
     let stop: (() => void) | null = null;
-    void listen<string>('media:control', (event) => {
+    if (isTauri()) {
+      void listen<string>('media:control', (event) => {
+        const actions = mediaActionsRef.current;
+        switch (event.payload) {
+          case 'play':
+            actions.play();
+            break;
+          case 'pause':
+          case 'stop':
+            actions.pause();
+            break;
+          case 'toggle':
+            actions.toggle();
+            break;
+          case 'next':
+            actions.next();
+            break;
+          case 'prev':
+            actions.prev();
+            break;
+          default:
+            break;
+        }
+      }).then(
+        (unlisten) => {
+          if (alive) stop = unlisten;
+          else unlisten();
+        },
+        () => {},
+      );
+    }
+    // Android 锁屏 / 通知栏 / 蓝牙耳机走原生事件桥
+    const unsubscribe = api.subscribeNativeAudio((event) => {
+      if (event.type !== 'control') return;
       const actions = mediaActionsRef.current;
-      switch (event.payload) {
+      switch (event.action) {
         case 'play':
           actions.play();
           break;
@@ -500,16 +538,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
         default:
           break;
       }
-    }).then(
-      (unlisten) => {
-        if (alive) stop = unlisten;
-        else unlisten();
-      },
-      () => {},
-    );
+    });
     return () => {
       alive = false;
       stop?.();
+      unsubscribe();
+    };
+  }, []);
+
+  // ---- Android 系统返回键：JS 返回 true 表示已消费，false 交回系统退到后台 ----
+  const backStateRef = useRef({ dialog, immersive, pageKind: page.kind });
+  backStateRef.current = { dialog, immersive, pageKind: page.kind };
+
+  useEffect(() => {
+    window.__musicpeHandleBack = () => {
+      const state = backStateRef.current;
+      if (state.dialog !== null) {
+        setDialog(null);
+        return true;
+      }
+      if (state.immersive) {
+        setImmersive(false);
+        return true;
+      }
+      if (state.pageKind !== 'home') {
+        setPage({ kind: 'home' });
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete window.__musicpeHandleBack;
     };
   }, []);
 
