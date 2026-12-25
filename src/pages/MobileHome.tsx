@@ -6,6 +6,7 @@ import { WARM_PALETTE } from '../utils/color';
 import { artistNames, greetingFor, heroArtists } from '../utils/format';
 import { Cover, EmptyState, PlatformDot } from '../components/Cover';
 import { PlaylistCard } from '../components/PlaylistCard';
+import { MobileHomeSkeleton } from '../components/Skeletons';
 
 export function MobileHome() {
   const app = useApp();
@@ -17,13 +18,14 @@ export function MobileHome() {
 
   const greet = `${greetingFor()}${app.nickname ? `，${app.nickname}` : ''}`;
   const dailyStyle = { '--ha': palette[0], '--hb': palette[1], '--hc': palette[2] } as CSSProperties;
+  const showSkeleton = app.feedRefreshing || (!app.feed && app.feedLoading);
 
-  if (!app.feed) {
+  if (showSkeleton || !app.feed) {
     return (
       <div className="m-page">
         <h1 className="m-greet">{greet}</h1>
-        {app.feedLoading ? (
-          <p className="page-hint">正在加载</p>
+        {showSkeleton ? (
+          <MobileHomeSkeleton />
         ) : (
           <EmptyState
             text="登录后查看每日推荐"
@@ -39,6 +41,7 @@ export function MobileHome() {
   return (
     <div className="m-page">
       <h1 className="m-greet">{greet}</h1>
+      <div key={app.filter} className="stage-enter">
 
       <div className="m-duo">
         <button
@@ -104,6 +107,7 @@ export function MobileHome() {
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }

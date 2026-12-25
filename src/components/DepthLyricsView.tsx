@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { LyricDocument, LyricLine } from '../types/music';
+import { LyricsSkeleton } from './Skeletons';
 
 interface Props {
   lyric: LyricDocument | null;
@@ -60,7 +61,7 @@ export function DepthLyricsView({ lyric, loading, currentTimeMs, showTranslation
   };
 
   if (loading) {
-    return <div className="lyrics-empty">歌词加载中</div>;
+    return <LyricsSkeleton />;
   }
   if (!lines.length) {
     return <div className="lyrics-empty">暂无歌词</div>;

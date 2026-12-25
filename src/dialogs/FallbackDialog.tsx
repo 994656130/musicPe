@@ -5,6 +5,7 @@ import { useApp } from '../state/store';
 import type { FallbackMatch } from '../types/music';
 import { Modal } from '../components/Modal';
 import { Cover, PlatformDot } from '../components/Cover';
+import { FallbackSkeleton } from '../components/Skeletons';
 import { artistNames, formatTime, platformName } from '../utils/format';
 
 export function FallbackDialog() {
@@ -92,7 +93,7 @@ export function FallbackDialog() {
       )}
 
       {candidates === null ? (
-        <p className="page-hint">正在查找</p>
+        <FallbackSkeleton count={4} />
       ) : candidates.length === 0 ? (
         <p className="page-hint">没有找到可用的音源</p>
       ) : (

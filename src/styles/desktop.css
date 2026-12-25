@@ -64,8 +64,9 @@
 }
 
 .seg {
-  display: flex;
-  gap: 2px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--seg-count, 3), minmax(0, 1fr));
   padding: 3px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.055);
@@ -75,21 +76,45 @@
   margin-top: 14px;
 }
 
+.seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--seg-count, 3));
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1), 0 0 0 0.5px rgba(15, 23, 42, 0.04);
+  transform: translate3d(calc(var(--seg-idx, 0) * 100%), 0, 0);
+  transition: transform 0.38s var(--ease-spring);
+  pointer-events: none;
+  will-change: transform;
+}
+
 .seg-btn {
-  flex: 1;
+  position: relative;
+  z-index: 1;
   height: 26px;
   padding: 0 6px;
   border-radius: 999px;
   font-size: 12px;
+  font-weight: 500;
   color: var(--text-2);
   white-space: nowrap;
+  transition: color 0.2s var(--ease), transform 0.15s var(--ease);
+}
+
+.seg-btn:hover {
+  color: var(--text);
+}
+
+.seg-btn:active {
+  transform: scale(0.95);
 }
 
 .seg-btn.on {
-  background: #fff;
   color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  font-weight: 620;
 }
 
 .side-nav {

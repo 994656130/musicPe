@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { useApp, type PageKind } from '../state/store';
 import { Cover, PlatformDot } from './Cover';
+import { SegmentedControl } from './SegmentedControl';
+import { SidebarPlaylistsSkeleton } from './Skeletons';
 import { WindowDots } from './WindowDots';
 
 type IconComponent = typeof Home;
@@ -54,20 +56,12 @@ export function Sidebar() {
         <WindowDots />
       </div>
 
-      <div className="seg" role="tablist" aria-label="数据源">
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            role="tab"
-            aria-selected={app.filter === f.key}
-            className={`seg-btn${app.filter === f.key ? ' on' : ''}`}
-            onClick={() => app.setFilter(f.key)}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        options={FILTERS}
+        value={app.filter}
+        onChange={app.setFilter}
+        ariaLabel="数据源"
+      />
 
       <nav className="side-nav">
         {NAV.some((item) => item.kind === app.page.kind) && (
@@ -135,7 +129,7 @@ export function Sidebar() {
           )}
         </section>
 
-        {favs.length > 0 && (
+        {(favs.length > 0 || app.feedLoading) && (
           <section className="side-group">
             <div className="side-head">
               <button type="button" className="side-title" onClick={() => setOpenFavs((v) => !v)}>
@@ -143,22 +137,25 @@ export function Sidebar() {
                 <ChevronDown size={13} className={openFavs ? '' : 'rot'} />
               </button>
             </div>
-            {openFavs && (
-              <ul className="side-list">
-                {favs.map((pl) => (
-                  <li key={pl.id}>
-                    <button
-                      type="button"
-                      className="side-item side-pl"
-                      onClick={() => app.navigate({ kind: 'playlist', platform: pl.platform, rawId: pl.rawId })}
-                    >
-                      <Cover url={pl.coverUrl} className="side-thumb" iconSize={12} />
-                      <span className="ellipsis">{pl.name}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {openFavs &&
+              (favs.length > 0 && !app.feedRefreshing ? (
+                <ul key={app.filter} className="side-list stage-enter">
+                  {favs.map((pl) => (
+                    <li key={pl.id}>
+                      <button
+                        type="button"
+                        className="side-item side-pl"
+                        onClick={() => app.navigate({ kind: 'playlist', platform: pl.platform, rawId: pl.rawId })}
+                      >
+                        <Cover url={pl.coverUrl} className="side-thumb" iconSize={12} />
+                        <span className="ellipsis">{pl.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <SidebarPlaylistsSkeleton count={5} />
+              ))}
           </section>
         )}
       </div>

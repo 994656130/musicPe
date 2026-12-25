@@ -60,6 +60,7 @@ export interface AppStore {
   setFilter: (f: Filter) => void;
   feed: HomeFeed | null;
   feedLoading: boolean;
+  feedRefreshing: boolean;
   reloadFeed: () => void;
   playlists: Playlist[];
   refreshPlaylists: () => void;
@@ -126,8 +127,17 @@ export function useApp(): AppStore {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [accounts, setAccounts] = useState<AuthAccount[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
-  const [feed, setFeed] = useState<HomeFeed | null>(null);
-  const [feedLoading, setFeedLoading] = useState(false);
+  const [feedsByPlatform, setFeedsByPlatform] = useState<Partial<Record<Platform, HomeFeed>>>({});
+  const [loadingPlatforms, setLoadingPlatforms] = useState<Record<Platform, boolean>>({
+    netease: true,
+    qqmusic: true,
+  });
+  const [feedRefreshing, setFeedRefreshing] = useState(false);
+  const feedsByPlatformRef = useRef(feedsByPlatform);
+  feedsByPlatformRef.current = feedsByPlatform;
+  const platformSeqRef = useRef<Record<Platform, number>>({ netease: 0, qqmusic: 0 });
+  const refreshSeqRef = useRef(0);
+  const prevPlatformsKeyRef = useRef<string | null>(null);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [recent, setRecent] = useState<Track[]>([]);
   const [page, setPage] = useState<Page>({ kind: 'home' });
@@ -206,26 +216,71 @@ export function AppProvider({ children }: { children: ReactNode }) {
     api.getRecentTracks().then(setRecent, () => setRecent([]));
   }, []);
 
-  // ---- 首页数据源 ----
-  const loadFeed = useCallback((f: Filter) => {
-    const targets: Platform[] = f === 'all' ? ['netease', 'qqmusic'] : [f];
-    setFeedLoading(true);
-    void Promise.allSettled(targets.map((p) => api.getHomeFeed(p))).then((results) => {
-      const feeds = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-      setFeedLoading(false);
-      if (!feeds.length) {
-        setFeed(null);
-        return;
-      }
-      setFeed({
-        platform: feeds[0].platform,
-        dailyTracks: mixLists(feeds.map((x) => x.dailyTracks)).slice(0, 30),
-        everyoneListening: mixLists(feeds.map((x) => x.everyoneListening)).slice(0, 12),
-        recommendedPlaylists: mixLists(feeds.map((x) => x.recommendedPlaylists)).slice(0, 16),
-        charts: mixLists(feeds.map((x) => x.charts)),
-      });
+  // ---- 首页数据源（按平台分片缓存：已加载平台 0ms 瞬切，未加载或手动刷新显示骨架等待态）----
+  const fetchPlatforms = useCallback((targets: Platform[], force = false) => {
+    const toFetch = force ? targets : targets.filter((p) => !feedsByPlatformRef.current[p]);
+    if (!toFetch.length) return;
+    let rSeq = 0;
+    if (force) {
+      rSeq = ++refreshSeqRef.current;
+      setFeedRefreshing(true);
+    }
+    setLoadingPlatforms((prev) => {
+      const next = { ...prev };
+      for (const p of toFetch) next[p] = true;
+      return next;
     });
+
+    const jobs = toFetch.map((p) => {
+      const seq = ++platformSeqRef.current[p];
+      return api.getHomeFeed(p).then(
+        (data) => {
+          if (seq !== platformSeqRef.current[p]) return;
+          setFeedsByPlatform((prev) => ({ ...prev, [p]: data }));
+          setLoadingPlatforms((prev) => ({ ...prev, [p]: false }));
+        },
+        () => {
+          if (seq !== platformSeqRef.current[p]) return;
+          setLoadingPlatforms((prev) => ({ ...prev, [p]: false }));
+        },
+      );
+    });
+
+    if (force) {
+      void Promise.allSettled(jobs).then(() => {
+        if (rSeq === refreshSeqRef.current) setFeedRefreshing(false);
+      });
+    }
   }, []);
+
+  const feed = useMemo<HomeFeed | null>(() => {
+    if (filter === 'all') {
+      const list = (['netease', 'qqmusic'] as Platform[])
+        .map((p) => feedsByPlatform[p])
+        .filter((x): x is HomeFeed => Boolean(x));
+      if (!list.length) return null;
+      return {
+        platform: list[0].platform,
+        dailyTracks: mixLists(list.map((x) => x.dailyTracks)).slice(0, 30),
+        everyoneListening: mixLists(list.map((x) => x.everyoneListening)).slice(0, 12),
+        recommendedPlaylists: mixLists(list.map((x) => x.recommendedPlaylists)).slice(0, 16),
+        charts: mixLists(list.map((x) => x.charts)),
+      };
+    }
+    return feedsByPlatform[filter] ?? null;
+  }, [filter, feedsByPlatform]);
+
+  const feedLoading = useMemo(() => {
+    if (filter === 'all') {
+      return loadingPlatforms.netease || loadingPlatforms.qqmusic;
+    }
+    return loadingPlatforms[filter];
+  }, [filter, loadingPlatforms]);
+
+  const reloadFeed = useCallback(() => {
+    const targets: Platform[] = filter === 'all' ? ['netease', 'qqmusic'] : [filter];
+    fetchPlatforms(targets, true);
+  }, [filter, fetchPlatforms]);
 
   const reloadFromStore = useCallback(() => {
     autoplayNextRef.current = false;
@@ -246,9 +301,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [reloadFromStore]);
 
   useEffect(() => {
-    loadFeed(filter);
+    const targets: Platform[] = filter === 'all' ? ['netease', 'qqmusic'] : [filter];
+    fetchPlatforms(targets, false);
+  }, [filter, fetchPlatforms]);
+
+  useEffect(() => {
     refreshPlaylists();
-  }, [filter, loadFeed, refreshPlaylists]);
+    if (prevPlatformsKeyRef.current !== null && prevPlatformsKeyRef.current !== platformsKey) {
+      fetchPlatforms(['netease', 'qqmusic'], true);
+    }
+    prevPlatformsKeyRef.current = platformsKey;
+  }, [platformsKey, refreshPlaylists, fetchPlatforms]);
 
   // ---- 设置 ----
   const patchSettings = useCallback(
@@ -478,7 +541,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setFilter,
     feed,
     feedLoading,
-    reloadFeed: () => loadFeed(filter),
+    feedRefreshing,
+    reloadFeed,
     playlists,
     refreshPlaylists,
     recent,
