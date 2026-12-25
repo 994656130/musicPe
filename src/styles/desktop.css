@@ -447,7 +447,7 @@
 
 .drag-strip {
   flex: none;
-  height: 16px;
+  height: 28px;
 }
 
 .main-scroll {
@@ -474,7 +474,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .greeting {
@@ -499,7 +499,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 194px;
+  height: 184px;
   padding: 0 32px;
   border-radius: var(--r-lg);
   overflow: hidden;

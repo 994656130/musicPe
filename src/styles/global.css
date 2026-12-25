@@ -301,7 +301,7 @@ body::-webkit-scrollbar {
   width: 100%;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 2px 34px 132px;
+  padding: 16px 34px 132px;
   animation: page-in 0.28s var(--ease) both;
 }
 
