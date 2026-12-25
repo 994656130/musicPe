@@ -18,8 +18,9 @@ import { FluidCoverCanvas } from './FluidCoverCanvas';
 import { DepthLyricsView } from './DepthLyricsView';
 import { SquigglySeekbar } from './SquigglySeekbar';
 import { BlurSwapText, CrossfadeCover, MorphToggleIcon } from './MotionPrimitives';
+import { QualityMenu } from './QualityMenu';
 import { VolumeSlider } from './VolumeSlider';
-import { artistNames, formatTime, QUALITY_LABEL } from '../utils/format';
+import { artistNames, formatTime } from '../utils/format';
 
 interface MorphRects {
   capsule: DOMRect | null;
@@ -299,9 +300,14 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
                 />
                 <div className="imm-times tnum">
                   <span>{formatTime(app.currentTimeMs)}</span>
-                  <button type="button" className="imm-chip" title="切换音质" onClick={app.cycleQuality}>
-                    {QUALITY_LABEL[app.payload?.quality ?? app.settings.preferredQuality]}
-                  </button>
+                  <QualityMenu
+                    value={app.settings.preferredQuality}
+                    actual={app.payload?.quality}
+                    tone="dark"
+                    reducedMotion={app.reducedMotion}
+                    onSelect={(q) => app.patchSettings({ preferredQuality: q })}
+                    buttonClassName="imm-chip"
+                  />
                   <span>-{formatTime(restMs)}</span>
                 </div>
               </div>

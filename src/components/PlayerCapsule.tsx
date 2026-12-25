@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import {
+  Heart,
   ListMusic,
   Maximize2,
   Pause,
@@ -16,8 +17,9 @@ import { useApp } from '../state/store';
 import { usePalette } from '../hooks/usePalette';
 import { SquigglySeekbar } from './SquigglySeekbar';
 import { BlurSwapText, CrossfadeCover, MorphToggleIcon } from './MotionPrimitives';
+import { QualityMenu } from './QualityMenu';
 import { VolumeSlider } from './VolumeSlider';
-import { artistNames, formatTime, QUALITY_LABEL } from '../utils/format';
+import { artistNames, formatTime } from '../utils/format';
 
 const DOCK_FALLBACK = ['#5c7cfa', '#495057', '#212529', '#12141a'];
 
@@ -32,6 +34,7 @@ export function PlayerCapsule() {
   if (!track || !resolved) return null;
 
   const needFallback = Boolean(app.payload?.fallbackMatch) || !track.playable;
+  const liked = app.liked.has(resolved.id);
   const muted = app.volume <= 0.001;
   const dockStyle = { '--cap-glow': dockPalette[0] } as CSSProperties;
 
@@ -74,6 +77,14 @@ export function PlayerCapsule() {
               </BlurSwapText>
             </div>
           </button>
+          <button
+            type="button"
+            className="icon-btn sm cap-like"
+            aria-label={liked ? '取消喜欢' : '喜欢'}
+            onClick={() => app.toggleLike(resolved)}
+          >
+            <Heart size={15} className={liked ? 'liked heart-pop' : ''} />
+          </button>
           {needFallback && (
             <button type="button" className="chip" onClick={() => app.openDialog('fallback')}>
               替补
@@ -90,10 +101,10 @@ export function PlayerCapsule() {
               aria-pressed={app.queue.shuffle}
               onClick={app.toggleShuffleMode}
             >
-              <Shuffle size={15} />
+              <Shuffle size={14} />
             </button>
             <button type="button" className="ctrl-btn" aria-label="上一首" onClick={app.prev}>
-              <SkipBack size={17} fill="currentColor" />
+              <SkipBack size={15} fill="currentColor" />
             </button>
             <button
               type="button"
@@ -103,12 +114,12 @@ export function PlayerCapsule() {
             >
               <MorphToggleIcon
                 active={app.isPlaying}
-                activeIcon={<Pause size={20} fill="currentColor" />}
-                inactiveIcon={<Play size={20} fill="currentColor" />}
+                activeIcon={<Pause size={18} fill="currentColor" />}
+                inactiveIcon={<Play size={18} fill="currentColor" />}
               />
             </button>
             <button type="button" className="ctrl-btn" aria-label="下一首" onClick={app.next}>
-              <SkipForward size={17} fill="currentColor" />
+              <SkipForward size={15} fill="currentColor" />
             </button>
             <button
               type="button"
@@ -118,8 +129,8 @@ export function PlayerCapsule() {
             >
               <MorphToggleIcon
                 active={app.queue.repeatMode === 'single'}
-                activeIcon={<Repeat1 size={15} />}
-                inactiveIcon={<Repeat size={15} />}
+                activeIcon={<Repeat1 size={14} />}
+                inactiveIcon={<Repeat size={14} />}
               />
             </button>
           </div>
@@ -137,34 +148,43 @@ export function PlayerCapsule() {
         </div>
 
         <div className="cap-right">
-          <button type="button" className="chip quality" title="切换音质" onClick={app.cycleQuality}>
-            {QUALITY_LABEL[app.payload?.quality ?? app.settings.preferredQuality]}
-          </button>
-          <button
-            type="button"
-            className="icon-btn sm"
-            aria-label={muted ? '取消静音' : '静音'}
-            onClick={() => app.setVolume(muted ? 0.8 : 0)}
-          >
-            <MorphToggleIcon
-              active={muted}
-              activeIcon={<VolumeX size={16} />}
-              inactiveIcon={<Volume2 size={16} />}
-            />
-          </button>
-          <VolumeSlider value={app.volume} onChange={app.setVolume} tone="light" className="cap-vol" />
-          <button
-            type="button"
-            className="icon-btn sm"
-            aria-label="播放队列"
-            aria-expanded={app.queueOpen}
-            onClick={() => app.setQueueOpen(!app.queueOpen)}
-          >
-            <ListMusic size={16} />
-          </button>
-          <button type="button" className="icon-btn sm" aria-label="展开播放页" onClick={openFromCapsule}>
-            <Maximize2 size={15} />
-          </button>
+          <QualityMenu
+            value={app.settings.preferredQuality}
+            actual={app.payload?.quality}
+            tone="light"
+            reducedMotion={app.reducedMotion}
+            onSelect={(q) => app.patchSettings({ preferredQuality: q })}
+            buttonClassName="cap-qbtn"
+          />
+          <div className="cap-vol-group">
+            <button
+              type="button"
+              className="icon-btn sm"
+              aria-label={muted ? '取消静音' : '静音'}
+              onClick={() => app.setVolume(muted ? 0.8 : 0)}
+            >
+              <MorphToggleIcon
+                active={muted}
+                activeIcon={<VolumeX size={15} />}
+                inactiveIcon={<Volume2 size={15} />}
+              />
+            </button>
+            <VolumeSlider value={app.volume} onChange={app.setVolume} tone="light" className="cap-vol" />
+          </div>
+          <div className="cap-tool-group">
+            <button
+              type="button"
+              className="icon-btn sm"
+              aria-label="播放队列"
+              aria-expanded={app.queueOpen}
+              onClick={() => app.setQueueOpen(!app.queueOpen)}
+            >
+              <ListMusic size={15} />
+            </button>
+            <button type="button" className="icon-btn sm" aria-label="展开播放页" onClick={openFromCapsule}>
+              <Maximize2 size={14} />
+            </button>
+          </div>
         </div>
       </div>
     </div>
