@@ -88,6 +88,35 @@ export const windowMinimize = () => invoke<void>('window_minimize');
 export const windowToggleMaximize = () => invoke<void>('window_toggle_maximize');
 export const windowClose = () => invoke<void>('window_close');
 
+// ---- 应用更新 ----
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  notes: string;
+  publishedAt: string | null;
+  downloadUrl: string | null;
+  sha256: string | null;
+}
+
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
+  percent: number;
+  stage: 'downloading' | 'verifying' | 'installing';
+}
+
+export interface UpdateInstallOutcome {
+  status: 'installing' | 'permission_required';
+  message: string;
+}
+
+export const getAppVersion = () =>
+  isTauri() ? invoke<string>('get_app_version').catch(() => '0.1.0') : Promise.resolve('0.1.0');
+export const checkAppUpdate = () => invoke<UpdateCheckResult>('check_app_update');
+export const installAppUpdate = (url: string, sha256: string, version: string) =>
+  invoke<UpdateInstallOutcome>('install_app_update', { url, sha256, version });
+
 // ---- Android Media3 原生后台音频 ----
 export interface NativeLoadPayload {
   url: string;

@@ -63,6 +63,21 @@ pub struct StatusBarPayload {
     pub light_icons: bool,
 }
 
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallApkPayload {
+    pub path: String,
+}
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallApkResult {
+    pub status: String,
+    pub message: String,
+}
+
 #[cfg(target_os = "android")]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EmptyPayload {}
@@ -123,6 +138,10 @@ impl<R: Runtime> MobileAudio<R> {
 
     pub async fn set_status_bar_style(&self, payload: StatusBarPayload) -> Result<(), String> {
         self.call("setStatusBarStyle", payload).await
+    }
+
+    pub async fn install_apk(&self, payload: InstallApkPayload) -> Result<InstallApkResult, String> {
+        self.call("installApk", payload).await
     }
 }
 

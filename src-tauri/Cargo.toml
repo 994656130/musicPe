@@ -19,6 +19,12 @@ parking_lot.workspace = true
 serde.workspace = true
 tauri = { version = "2", features = [] }
 thiserror.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "sync", "time"] }
+futures-util = "0.3"
+sha2 = "0.11"
+hex = "0.4"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 souvlaki = "0.8"

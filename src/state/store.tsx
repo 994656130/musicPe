@@ -35,7 +35,7 @@ declare global {
 
 export type Filter = 'all' | Platform;
 export type PageKind = 'home' | 'search' | 'charts' | 'recent' | 'cache' | 'my' | 'playlist';
-export type DialogName = 'account' | 'fallback' | 'settings';
+export type DialogName = 'account' | 'fallback' | 'settings' | 'update';
 export type PlaybackMode = 'list' | 'single' | 'shuffle';
 export type CoverStyle = 'square' | 'vinyl' | 'disc';
 
@@ -133,6 +133,14 @@ export interface AppStore {
   cycleQuality: () => void;
   reducedMotion: boolean;
 
+  appVersion: string;
+  updateInfo: api.UpdateCheckResult | null;
+  updateChecking: boolean;
+  updateInstalling: boolean;
+  updateProgress: api.UpdateProgress | null;
+  checkForUpdates: (manual?: boolean) => void;
+  startUpdate: () => void;
+
   lyric: LyricDocument | null;
   lyricLoading: boolean;
 
@@ -212,6 +220,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [queueOpen, setQueueOpen] = useState(false);
   const [dialog, setDialog] = useState<DialogName | null>(null);
   const [toast, setToast] = useState('');
+  const [appVersion, setAppVersion] = useState('0.1.0');
+  const [updateInfo, setUpdateInfo] = useState<api.UpdateCheckResult | null>(null);
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateInstalling, setUpdateInstalling] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<api.UpdateProgress | null>(null);
+  const updateBusyRef = useRef(false);
 
   const prefersReduced = usePrefersReducedMotion();
   const reducedMotion = settings.reducedMotion || prefersReduced;
@@ -222,6 +236,80 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => setToast(''), 2600);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  // ---- 版本与更新 ----
+  const updateInstallingRef = useRef(updateInstalling);
+  updateInstallingRef.current = updateInstalling;
+
+  const checkForUpdates = useCallback(
+    (manual = false) => {
+      if (!isTauri()) {
+        if (manual) showToast('请在客户端中检查更新');
+        return;
+      }
+      if (updateBusyRef.current || updateInstallingRef.current) return;
+      updateBusyRef.current = true;
+      setUpdateChecking(true);
+      api.checkAppUpdate().then(
+        (res) => {
+          updateBusyRef.current = false;
+          setUpdateChecking(false);
+          setUpdateInfo(res);
+          if (res.hasUpdate) setDialog('update');
+          else if (manual) showToast('已是最新版本');
+        },
+        (err) => {
+          updateBusyRef.current = false;
+          setUpdateChecking(false);
+          if (manual) showToast(String(err) || '检查更新失败');
+        },
+      );
+    },
+    [showToast],
+  );
+
+  const startUpdate = useCallback(() => {
+    const info = updateInfo;
+    if (!info?.hasUpdate || !info.downloadUrl || !info.sha256 || updateInstallingRef.current) return;
+    setUpdateInstalling(true);
+    setUpdateProgress({ downloaded: 0, total: null, percent: 0, stage: 'downloading' });
+    api.installAppUpdate(info.downloadUrl, info.sha256, info.latestVersion).then(
+      (outcome) => {
+        setUpdateInstalling(false);
+        showToast(outcome.message);
+      },
+      (err) => {
+        setUpdateInstalling(false);
+        setUpdateProgress(null);
+        showToast(String(err) || '更新失败，请重试');
+      },
+    );
+  }, [updateInfo, showToast]);
+
+  useEffect(() => {
+    void api.getAppVersion().then(setAppVersion, () => {});
+    const timer = window.setTimeout(() => checkForUpdates(false), 3000);
+    return () => window.clearTimeout(timer);
+    // 仅启动时静默检查一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let alive = true;
+    let stop: (() => void) | null = null;
+    void listen<api.UpdateProgress>('update:progress', (e) => setUpdateProgress(e.payload)).then(
+      (unlisten) => {
+        if (alive) stop = unlisten;
+        else unlisten();
+      },
+      () => {},
+    );
+    return () => {
+      alive = false;
+      stop?.();
+    };
+  }, []);
 
   const autoplayNextRef = useRef(false);
 
@@ -689,6 +777,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     patchSettings,
     cycleQuality,
     reducedMotion,
+    appVersion,
+    updateInfo,
+    updateChecking,
+    updateInstalling,
+    updateProgress,
+    checkForUpdates,
+    startUpdate,
     lyric,
     lyricLoading,
     liked,

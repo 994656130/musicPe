@@ -3,15 +3,18 @@ package com.musicpe.app
 import android.Manifest
 import android.app.Activity
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -26,6 +29,7 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import com.google.common.util.concurrent.ListenableFuture
+import java.io.File
 
 @TauriPlugin
 class Media3Plugin(private val activity: Activity) : Plugin(activity) {
@@ -66,6 +70,11 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     @InvokeArg
     data class StatusBarArgs(
         var lightIcons: Boolean = false
+    )
+
+    @InvokeArg
+    data class InstallApkArgs(
+        var path: String = ""
     )
 
     private var webView: WebView? = null
@@ -263,6 +272,54 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
             insets.isAppearanceLightStatusBars = !args.lightIcons
             insets.isAppearanceLightNavigationBars = !args.lightIcons
             invoke.resolve()
+        }
+    }
+
+    @Command
+    fun installApk(invoke: Invoke) {
+        val args = invoke.parseArgs(InstallApkArgs::class.java)
+        val file = File(args.path)
+        if (!file.exists()) {
+            invoke.reject("安装包文件不存在")
+            return
+        }
+        val appContext = activity.applicationContext
+        mainHandler.post {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    !activity.packageManager.canRequestPackageInstalls()
+                ) {
+                    activity.startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:${activity.packageName}")
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                    invoke.resolve(JSObject().apply {
+                        put("status", "permission_required")
+                        put("message", "请先开启“允许安装未知应用”，开启后再次点击安装")
+                    })
+                    return@post
+                }
+                val uri = FileProvider.getUriForFile(
+                    appContext,
+                    "${appContext.packageName}.fileprovider",
+                    file
+                )
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+                activity.startActivity(intent)
+                invoke.resolve(JSObject().apply {
+                    put("status", "installing")
+                    put("message", "正在调起系统安装程序")
+                })
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: "无法调起安装程序")
+            }
         }
     }
 

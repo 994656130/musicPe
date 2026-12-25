@@ -2,6 +2,7 @@ mod commands;
 mod mobile_audio;
 mod playback;
 mod smtc;
+mod updater;
 #[cfg(test)]
 mod tests;
 #[cfg(desktop)]
@@ -32,6 +33,8 @@ pub enum AppError {
     Directory(#[from] std::io::Error),
     #[error("音频引擎错误：{0}")]
     NativeAudio(String),
+    #[error("{0}")]
+    Update(String),
 }
 
 impl Serialize for AppError {
@@ -191,6 +194,9 @@ pub fn run() {
             commands::native_audio_set_loop,
             commands::native_audio_get_state,
             commands::native_set_status_bar_style,
+            commands::get_app_version,
+            commands::check_app_update,
+            commands::install_app_update,
         ])
         .run(tauri::generate_context!());
     if let Err(error) = result {

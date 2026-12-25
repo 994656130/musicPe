@@ -2284,12 +2284,17 @@ name = "musicpe-app"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "futures-util",
+ "hex",
  "parking_lot",
  "player-engine",
  "provider-core",
  "provider-netease",
  "provider-qqmusic",
+ "reqwest 0.12.28",
  "serde",
+ "serde_json",
+ "sha2",
  "souvlaki",
  "tauri",
  "tauri-build",

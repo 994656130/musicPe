@@ -439,6 +439,111 @@ dialog:modal {
   border-top: 1px solid var(--line);
 }
 
+.set-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.set-ver-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.set-ver-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.set-ver-btn {
+  flex: none;
+  height: 30px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+
+/* 版本更新 */
+.upd-ver {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.upd-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--text);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.upd-date {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.upd-notes {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.04);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.upd-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upd-progress-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.upd-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.upd-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transition: width 0.24s var(--ease);
+}
+
+.upd-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .modal-grabber {
   display: none;
 }
@@ -482,8 +587,14 @@ dialog:modal {
 
   .set-row,
   .fb-row,
-  .fb-use {
+  .fb-use,
+  .set-version {
     min-height: 40px;
+  }
+
+  .upd-acts .pill-btn {
+    flex: 1;
+    justify-content: center;
   }
 }
 

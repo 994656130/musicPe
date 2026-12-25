@@ -3,9 +3,9 @@ use provider_core::{
     AudioQuality, AuthAccount, FallbackMatch, HomeFeed, LyricDocument, Platform, Playlist,
     QrLoginSession, QrLoginStatus, SearchResult, Track,
 };
+use tauri::{AppHandle, State};
 #[cfg(target_os = "android")]
-use tauri::{AppHandle, Manager};
-use tauri::State;
+use tauri::Manager;
 #[cfg(desktop)]
 use tauri::Window;
 
@@ -17,6 +17,7 @@ use crate::{
     },
     playback::{self, PlaybackPayload},
     smtc::MediaBridge,
+    updater::{self, UpdateCheckResult, UpdateInstallOutcome},
 };
 
 #[tauri::command]
@@ -488,4 +489,24 @@ pub async fn native_set_status_bar_style(app: AppHandle, payload: StatusBarPaylo
 pub fn native_set_status_bar_style(payload: StatusBarPayload) -> AppResult<()> {
     let _ = payload;
     Ok(())
+}
+
+#[tauri::command]
+pub fn get_app_version() -> String {
+    updater::current_version()
+}
+
+#[tauri::command]
+pub async fn check_app_update() -> AppResult<UpdateCheckResult> {
+    updater::check_update().await
+}
+
+#[tauri::command]
+pub async fn install_app_update(
+    app: AppHandle,
+    url: String,
+    sha256: String,
+    version: String,
+) -> AppResult<UpdateInstallOutcome> {
+    updater::install_update(&app, url, sha256, version).await
 }

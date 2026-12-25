@@ -124,6 +124,27 @@ export function SettingsDialog() {
           }}
         />
       </div>
+
+      <div className="set-version">
+        <span className="set-ver-label">
+          版本 <span className="tnum">v{app.appVersion}</span>
+          {app.updateInfo?.hasUpdate && <span className="set-ver-dot" aria-label="有新版本" />}
+        </span>
+        <button
+          type="button"
+          className="pill-btn ghost set-ver-btn"
+          disabled={app.updateChecking || app.updateInstalling}
+          onClick={() =>
+            app.updateInfo?.hasUpdate ? app.openDialog('update') : app.checkForUpdates(true)
+          }
+        >
+          {app.updateChecking
+            ? '检查中...'
+            : app.updateInfo?.hasUpdate
+              ? `更新至 v${app.updateInfo.latestVersion}`
+              : '检查更新'}
+        </button>
+      </div>
     </Modal>
   );
 }
