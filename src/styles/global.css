@@ -72,36 +72,25 @@ img {
   border-radius: 8px;
 }
 
+.scroll,
+.scroll-x,
+html,
+body {
+  scrollbar-width: none;
+}
+
 .scroll {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-html,
-body {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
-@supports not (scrollbar-color: auto) {
-  .scroll,
-  html,
-  body {
-    scrollbar-width: auto;
-  }
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  ::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-  }
-  ::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 999px;
-  }
+.scroll::-webkit-scrollbar,
+.scroll-x::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .min0 {
@@ -814,6 +803,7 @@ body {
   .m-cover-wrap,
   .pl-cover,
   .pl-hover-play,
+  .shelf-arrow,
   .queue-row,
   .listen-item,
   .listen-like,
@@ -845,6 +835,7 @@ body {
 [data-reduced-motion='true'] .m-cover-wrap,
 [data-reduced-motion='true'] .pl-cover,
 [data-reduced-motion='true'] .pl-hover-play,
+[data-reduced-motion='true'] .shelf-arrow,
 [data-reduced-motion='true'] .queue-row,
 [data-reduced-motion='true'] .listen-item,
 [data-reduced-motion='true'] .listen-like,

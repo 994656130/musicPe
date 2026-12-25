@@ -7,6 +7,7 @@ import { WARM_PALETTE } from '../utils/color';
 import { artistNames, formatDateLabel, greetingFor, heroArtists } from '../utils/format';
 import type { Track } from '../types/music';
 import { Cover, EmptyState, PlatformDot } from '../components/Cover';
+import { HorizontalShelf } from '../components/HorizontalShelf';
 import { PlaylistCard } from '../components/PlaylistCard';
 import { HomeSkeleton } from '../components/Skeletons';
 import { MobileHome } from './MobileHome';
@@ -157,20 +158,20 @@ function DesktopHome() {
           )}
 
           {playlists.length > 0 && (
-            <section className="section">
-              <div className="section-head">
-                <h2>今日为你推荐</h2>
-              </div>
-              <div className="pl-row scroll-x">
-                {playlists.map((pl) => (
-                  <PlaylistCard
-                    key={pl.id}
-                    playlist={pl}
-                    onOpen={(p) => app.navigate({ kind: 'playlist', platform: p.platform, rawId: p.rawId })}
-                  />
-                ))}
-              </div>
-            </section>
+            <HorizontalShelf
+              title="今日为你推荐"
+              itemCount={playlists.length}
+              resetKey={app.filter}
+              reducedMotion={app.reducedMotion}
+            >
+              {playlists.map((pl) => (
+                <PlaylistCard
+                  key={pl.id}
+                  playlist={pl}
+                  onOpen={(p) => app.navigate({ kind: 'playlist', platform: p.platform, rawId: p.rawId })}
+                />
+              ))}
+            </HorizontalShelf>
           )}
         </div>
       )}
