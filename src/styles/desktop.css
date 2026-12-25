@@ -274,18 +274,43 @@
 .like-entry {
   height: 34px;
   color: var(--text);
-  font-weight: 500;
+  font-weight: 520;
 }
 
 .like-tile {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
   width: 22px;
   height: 22px;
-  border-radius: 7px;
-  background: var(--like-grad);
-  color: #fff;
+  border-radius: 6.5px;
+  box-shadow: 0 2px 6px rgba(244, 63, 94, 0.14), 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: transform 0.26s var(--ease-spring), box-shadow 0.22s var(--ease);
+}
+
+.like-tile-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.like-tile-heart {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.28s var(--ease-spring);
+}
+
+.like-entry:hover .like-tile {
+  box-shadow: 0 4px 10px rgba(244, 63, 94, 0.22), 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.like-entry:hover .like-tile-heart {
+  transform: scale(1.08);
+}
+
+.like-entry:active .like-tile {
+  transform: scale(0.94);
 }
 
 .side-foot {
@@ -1659,7 +1684,9 @@ input[type='range']::-moz-range-thumb {
 /* ============ 减弱动效降级 ============ */
 @media (prefers-reduced-motion: reduce) {
   .queue-row,
-  .listen-item {
+  .listen-item,
+  .like-tile,
+  .like-tile-heart {
     transition: none;
   }
   .queue-row.shift-up,
@@ -1672,7 +1699,9 @@ input[type='range']::-moz-range-thumb {
 }
 
 [data-reduced-motion='true'] .queue-row,
-[data-reduced-motion='true'] .listen-item {
+[data-reduced-motion='true'] .listen-item,
+[data-reduced-motion='true'] .like-tile,
+[data-reduced-motion='true'] .like-tile-heart {
   transition: none;
 }
 
