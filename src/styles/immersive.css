@@ -41,6 +41,7 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   height: 100%;
 }
 
@@ -101,11 +102,10 @@
   --imm-left-w: clamp(248px, min(33vw, calc(100dvh - 350px)), 360px);
   display: grid;
   grid-template-columns: var(--imm-left-w) minmax(0, 1fr);
-  align-items: center;
+  align-items: stretch;
   gap: clamp(52px, 7vw, 108px);
   width: 100%;
   max-width: 1180px;
-  height: 100%;
   margin: 0 auto;
   min-height: 0;
   padding: 0 clamp(40px, 6vw, 84px);
@@ -128,9 +128,87 @@
 }
 
 .imm-right {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
-  height: 100%;
+}
+
+.imm-lyrics-box {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.imm-lyrics-box .lyrics-scroll {
+  position: absolute;
+  top: -22px;
+  bottom: -14px;
+  left: 0;
+  right: 0;
+  height: auto;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 20px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 20px,
+    #000 calc(100% - 56px),
+    transparent 100%
+  );
+}
+
+.imm-lyrics-box .lyrics-inner {
+  padding: 7px 0 54%;
+}
+
+.imm-lyric-tools {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  height: 34px;
+  margin-top: 13px;
+  padding-left: 2px;
+}
+
+.imm-trans-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.16s var(--ease);
+}
+
+.imm-trans-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.imm-trans-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.imm-trans-btn.on {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+.imm-trans-btn:disabled {
+  opacity: 0.28;
 }
 
 .imm-cover-wrap {
@@ -279,11 +357,16 @@
 
 /* 768 ~ 860 之间退化为单列 */
 @media (max-width: 859.98px) {
+  .imm-inner {
+    justify-content: flex-start;
+  }
+
   .imm-body {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 14px;
+    flex: 1;
     max-width: none;
     padding: 56px 24px 20px;
   }

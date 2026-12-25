@@ -237,6 +237,7 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
   const liked = app.liked.has(resolved.id);
   const muted = app.volume <= 0.001;
   const restMs = Math.max(0, app.durationMs - app.currentTimeMs);
+  const hasTranslation = Boolean(app.lyric?.lines.some((l) => Boolean(l.translation)));
 
   return (
     <div ref={rootRef} className={`immersive${open ? ' open' : ''}`} aria-hidden={!open}>
@@ -248,15 +249,6 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
             <ChevronDown size={20} />
           </button>
           <div className="imm-drag" data-tauri-drag-region />
-          <button
-            type="button"
-            className={`imm-btn text${showTranslation ? ' on' : ''}`}
-            aria-label="切换译文"
-            aria-pressed={showTranslation}
-            onClick={() => setShowTranslation((v) => !v)}
-          >
-            译
-          </button>
         </header>
 
         <div className="imm-body">
@@ -369,14 +361,29 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
           </section>
 
           <section ref={rightRef} className="imm-right">
-            <DepthLyricsView
-              lyric={app.lyric}
-              loading={app.lyricLoading}
-              currentTimeMs={app.currentTimeMs}
-              showTranslation={showTranslation}
-              reducedMotion={app.reducedMotion}
-              onSeek={app.seekTo}
-            />
+            <div className="imm-lyrics-box">
+              <DepthLyricsView
+                lyric={app.lyric}
+                loading={app.lyricLoading}
+                currentTimeMs={app.currentTimeMs}
+                showTranslation={showTranslation}
+                reducedMotion={app.reducedMotion}
+                onSeek={app.seekTo}
+              />
+            </div>
+            <div className="imm-lyric-tools">
+              <button
+                type="button"
+                className={`imm-trans-btn${showTranslation && hasTranslation ? ' on' : ''}`}
+                aria-label="切换译文"
+                aria-pressed={showTranslation}
+                disabled={!hasTranslation}
+                title={hasTranslation ? (showTranslation ? '隐藏译文' : '显示译文') : '暂无译文'}
+                onClick={() => setShowTranslation((v) => !v)}
+              >
+                译
+              </button>
+            </div>
           </section>
         </div>
       </div>
