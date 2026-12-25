@@ -407,25 +407,11 @@
   color: #fff;
   --seek-played: #ffffff;
   --seek-rest: rgba(255, 255, 255, 0.28);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(34px) scale(0.985);
-  transition:
-    opacity 0.36s var(--ease),
-    transform 0.5s var(--ease-spring),
-    visibility 0s linear 0.4s;
+  will-change: clip-path, opacity;
 }
 
-.m-imm.open {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: none;
-  transition:
-    opacity 0.36s var(--ease),
-    transform 0.5s var(--ease-spring),
-    visibility 0s linear 0s;
+.m-imm .lyrics-inner {
+  padding: 20vh 0 36vh;
 }
 
 .m-imm .lyric-text {

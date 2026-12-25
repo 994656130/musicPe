@@ -71,11 +71,18 @@ export function DepthLyricsView({ lyric, loading, currentTimeMs, showTranslation
       <div className="lyrics-inner">
         {lines.map((line, i) => {
           const active = i === current;
-          const dist = Math.abs(i - current);
-          const blur = active ? 0 : Math.min(2.3, 0.55 + dist * 0.38);
-          const delay = reducedMotion ? 0 : Math.min(dist * 26, 150);
+          const dist = current < 0 ? i : Math.abs(i - current);
+          const blur = active || dist <= 1 ? 0 : dist === 2 ? 0.45 : Math.min(1.4, (dist - 1) * 0.32);
+          const opacity = active
+            ? 1
+            : dist === 1
+              ? 0.56
+              : dist === 2
+                ? 0.42
+                : Math.max(0.18, 0.46 - dist * 0.06);
+          const delay = reducedMotion ? 0 : Math.min(dist * 24, 140);
           const style: CSSProperties = {
-            opacity: active ? 1 : Math.max(0.18, 0.58 - dist * 0.09),
+            opacity,
             filter: blur ? `blur(${blur.toFixed(2)}px)` : undefined,
             transitionDelay: `${delay}ms`,
           };

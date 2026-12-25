@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   Heart,
@@ -26,8 +26,80 @@ export function MobileImmersive({ open }: { open: boolean }) {
   const app = useApp();
   const [sub, setSub] = useState<SubView>('cover');
   const [showTranslation, setShowTranslation] = useState(true);
+  const [mounted, setMounted] = useState(open);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const animsRef = useRef<Animation[]>([]);
+  const openRef = useRef(open);
+  openRef.current = open;
   const track = app.currentTrack;
-  if (!track) return null;
+
+  useLayoutEffect(() => {
+    if (open) setMounted(true);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!mounted || !root) return;
+    animsRef.current.forEach((a) => a.cancel());
+    animsRef.current = [];
+    if (app.reducedMotion) {
+      if (!open) setMounted(false);
+      return;
+    }
+    const stored = app.immersiveOriginRef.current?.capsule ?? null;
+    const liveCap = document.querySelector<HTMLElement>('[data-player-capsule]');
+    const rect = open && stored && stored.width > 0 ? stored : (liveCap ? liveCap.getBoundingClientRect() : stored);
+    const w = Math.max(1, root.clientWidth || window.innerWidth);
+    const h = Math.max(1, root.clientHeight || window.innerHeight);
+    const collapsed =
+      rect && rect.width > 0 && rect.height > 0
+        ? `inset(${Math.max(0, rect.top).toFixed(1)}px ${Math.max(0, w - rect.right).toFixed(1)}px ${Math.max(0, h - rect.bottom).toFixed(1)}px ${Math.max(0, rect.left).toFixed(1)}px round ${Math.round(rect.height / 2)}px)`
+        : `inset(${Math.max(0, h - 76)}px 12px 12px 12px round 28px)`;
+    const expanded = 'inset(0px 0px 0px 0px round 0px)';
+
+    if (open) {
+      animsRef.current.push(
+        root.animate(
+          [
+            { clipPath: collapsed, opacity: 0.72 },
+            { clipPath: expanded, opacity: 1 },
+          ],
+          { duration: 460, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' },
+        ),
+      );
+      if (bodyRef.current) {
+        animsRef.current.push(
+          bodyRef.current.animate(
+            [
+              { transform: 'translate3d(0, 34px, 0) scale(0.94)', opacity: 0.35 },
+              { transform: 'translate3d(0, -4px, 0) scale(1.015)', opacity: 1, offset: 0.7 },
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+            ],
+            { duration: 540, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
+          ),
+        );
+      }
+    } else {
+      const anim = root.animate(
+        [
+          { clipPath: expanded, opacity: 1 },
+          { clipPath: collapsed, opacity: 0.85, offset: 0.78 },
+          { clipPath: collapsed, opacity: 0 },
+        ],
+        { duration: 340, easing: 'cubic-bezier(0.32, 0.08, 0.24, 1)', fill: 'forwards' },
+      );
+      animsRef.current.push(anim);
+      void anim.finished.then(
+        () => {
+          if (!openRef.current) setMounted(false);
+        },
+        () => {},
+      );
+    }
+  }, [open, mounted, app.reducedMotion, app.immersiveOriginRef]);
+
+  if (!track || !mounted) return null;
 
   const resolved = app.payload?.resolvedTrack ?? track;
   const cover = resolved.coverUrl ?? track.coverUrl;
@@ -57,7 +129,7 @@ export function MobileImmersive({ open }: { open: boolean }) {
   );
 
   return (
-    <div className={`m-imm${open ? ' open' : ''}`} aria-hidden={!open}>
+    <div ref={rootRef} className={`m-imm${open ? ' open' : ''}`} aria-hidden={!open}>
       <FluidCoverCanvas coverUrl={cover} seed={track.id} reducedMotion={app.reducedMotion || !open} />
 
       <header className="m-imm-top">
@@ -101,7 +173,7 @@ export function MobileImmersive({ open }: { open: boolean }) {
         </div>
       </header>
 
-      <div className="m-imm-body">
+      <div ref={bodyRef} className="m-imm-body">
         {sub === 'cover' && (
           <div className="m-cover-view">
             <div className={`m-cover-wrap${app.isPlaying ? ' playing' : ''}`}>

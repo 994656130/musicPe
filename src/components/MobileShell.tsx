@@ -48,9 +48,19 @@ function MiniPlayer() {
   if (!track) return null;
   const cover = app.payload?.resolvedTrack?.coverUrl ?? track.coverUrl;
   return (
-    <div className="m-mini glass">
-      <button type="button" className="m-mini-main min0" onClick={() => app.setImmersive(true)}>
-        <Cover url={cover} className="m-mini-cover" iconSize={13} />
+    <div className="m-mini glass" data-player-capsule>
+      <button
+        type="button"
+        className="m-mini-main min0"
+        onClick={(e) => {
+          const cap = e.currentTarget.closest<HTMLElement>('[data-player-capsule]');
+          const cov = e.currentTarget.querySelector<HTMLElement>('[data-player-cover]');
+          app.openImmersiveFrom(cap, cov);
+        }}
+      >
+        <div data-player-cover>
+          <Cover url={cover} className="m-mini-cover" iconSize={13} />
+        </div>
         <span className="m-mini-title ellipsis">{track.title}</span>
       </button>
       <button

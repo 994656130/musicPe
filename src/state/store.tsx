@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -29,6 +30,11 @@ import { mixLists, QUALITY_ORDER } from '../utils/format';
 export type Filter = 'all' | Platform;
 export type PageKind = 'home' | 'search' | 'charts' | 'recent' | 'cache' | 'my' | 'playlist';
 export type DialogName = 'account' | 'fallback' | 'settings';
+
+export interface ImmersiveOrigin {
+  capsule: DOMRect;
+  cover: DOMRect | null;
+}
 
 export interface Page {
   kind: PageKind;
@@ -98,6 +104,8 @@ export interface AppStore {
 
   immersive: boolean;
   setImmersive: (v: boolean) => void;
+  openImmersiveFrom: (capsuleEl?: HTMLElement | null, coverEl?: HTMLElement | null) => void;
+  immersiveOriginRef: RefObject<ImmersiveOrigin | null>;
   queueOpen: boolean;
   setQueueOpen: (v: boolean) => void;
   dialog: DialogName | null;
@@ -130,6 +138,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lyricLoading, setLyricLoading] = useState(false);
   const [liked, setLiked] = useState<Map<string, Track>>(new Map());
   const [immersive, setImmersive] = useState(false);
+  const immersiveOriginRef = useRef<ImmersiveOrigin | null>(null);
+  const openImmersiveFrom = useCallback(
+    (capsuleEl?: HTMLElement | null, coverEl?: HTMLElement | null) => {
+      const cap = capsuleEl ?? document.querySelector<HTMLElement>('[data-player-capsule]');
+      const cov = coverEl ?? document.querySelector<HTMLElement>('[data-player-cover]');
+      if (cap) {
+        immersiveOriginRef.current = {
+          capsule: cap.getBoundingClientRect(),
+          cover: cov ? cov.getBoundingClientRect() : null,
+        };
+      }
+      setImmersive(true);
+    },
+    [],
+  );
   const [queueOpen, setQueueOpen] = useState(false);
   const [dialog, setDialog] = useState<DialogName | null>(null);
   const [toast, setToast] = useState('');
@@ -493,6 +516,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toggleLike,
     immersive,
     setImmersive,
+    openImmersiveFrom,
+    immersiveOriginRef,
     queueOpen,
     setQueueOpen,
     dialog,
