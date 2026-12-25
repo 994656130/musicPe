@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import {
   BarChart3,
   ChevronDown,
@@ -31,54 +31,17 @@ const FILTERS = [
   { key: 'qqmusic', label: 'QQ音乐' },
 ] as const;
 
-const HEART_PATH =
-  'M12 8.95C13.05 7.25 15.85 7.15 17.15 8.65C18.45 10.15 18.2 12.65 16.55 14.3C15.15 15.7 13.15 17.05 12.35 17.65C12.14 17.8 11.86 17.8 11.65 17.65C10.85 17.05 8.85 15.7 7.45 14.3C5.8 12.65 5.55 10.15 6.85 8.65C8.15 7.15 10.95 7.25 12 8.95Z';
-
 function LikedTileIcon() {
-  const uid = useId();
-  const bgId = `${uid}-bg`;
-  const rimId = `${uid}-rim`;
-  const auraId = `${uid}-aura`;
-  const heartId = `${uid}-heart`;
-
   return (
     <span className="like-tile" aria-hidden="true">
-      <svg viewBox="0 0 24 24" className="like-tile-svg">
-        <defs>
-          <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="56%" stopColor="#fff1f4" />
-            <stop offset="100%" stopColor="#ffdfe7" />
-          </linearGradient>
-          <linearGradient id={rimId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
-            <stop offset="45%" stopColor="#f43f5e" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#e11d48" stopOpacity="0.24" />
-          </linearGradient>
-          <radialGradient id={auraId} cx="50%" cy="56%" r="48%">
-            <stop offset="0%" stopColor="#fb7185" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#fb7185" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id={heartId} x1="0.18" y1="0.12" x2="0.86" y2="0.94">
-            <stop offset="0%" stopColor="#ff7392" />
-            <stop offset="46%" stopColor="#f43f5e" />
-            <stop offset="100%" stopColor="#c81040" />
-          </linearGradient>
-        </defs>
-        <rect x="0.6" y="0.6" width="22.8" height="22.8" rx="6.6" fill={`url(#${bgId})`} stroke={`url(#${rimId})`} strokeWidth="1" />
-        <circle cx="12" cy="13.4" r="7.4" fill={`url(#${auraId})`} />
-        <g className="like-tile-heart">
-          <path d={HEART_PATH} transform="translate(0 0.9)" fill="#be123c" fillOpacity="0.18" />
-          <path d={HEART_PATH} fill={`url(#${heartId})`} />
-          <path
-            d="M8.55 9.45C9.05 8.78 9.95 8.66 10.58 9.1"
-            fill="none"
-            stroke="#ffffff"
-            strokeOpacity="0.54"
-            strokeWidth="0.95"
-            strokeLinecap="round"
-          />
-        </g>
+      <svg viewBox="0 0 16 16" className="like-tile-heart">
+        <path
+          d="M8 13.45C7.82 13.45 7.64 13.38 7.5 13.26C5.15 11.2 2.25 8.82 2.25 5.85C2.25 3.92 3.74 2.55 5.52 2.55C6.58 2.55 7.45 3.06 8 3.84C8.55 3.06 9.42 2.55 10.48 2.55C12.26 2.55 13.75 3.92 13.75 5.85C13.75 8.82 10.85 11.2 8.5 13.26C8.36 13.38 8.18 13.45 8 13.45Z"
+          stroke="currentColor"
+          strokeWidth="1.55"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     </span>
   );
