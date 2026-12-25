@@ -47,7 +47,7 @@ export function PlayerCapsule() {
       <div
         ref={capsuleRef}
         data-player-capsule
-        className="capsule obsidian-glass"
+        className="capsule glass"
         style={dockStyle}
         role="region"
         aria-label="播放控制"
@@ -152,7 +152,7 @@ export function PlayerCapsule() {
               inactiveIcon={<Volume2 size={16} />}
             />
           </button>
-          <VolumeSlider value={app.volume} onChange={app.setVolume} tone="dark" className="cap-vol" />
+          <VolumeSlider value={app.volume} onChange={app.setVolume} tone="light" className="cap-vol" />
           <button
             type="button"
             className="icon-btn sm"

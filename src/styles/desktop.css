@@ -716,7 +716,7 @@
   gap: 18px 16px;
 }
 
-/* ============ 底部深曜石磨砂悬浮胶囊 ============ */
+/* ============ 底部液态玻璃悬浮胶囊（保留封面柔晕与精致立体描边） ============ */
 .capsule-wrap {
   position: fixed;
   left: var(--sidebar-w);
@@ -746,9 +746,9 @@
   width: min(860px, 100%);
   padding: 9px 18px 9px 11px;
   border-radius: 36px;
-  color: #ffffff;
-  --seek-played: #ffffff;
-  --seek-rest: rgba(255, 255, 255, 0.22);
+  color: var(--text);
+  --seek-played: #111827;
+  --seek-rest: rgba(15, 23, 42, 0.14);
 }
 
 .capsule-wrap.is-hidden .capsule {
@@ -768,8 +768,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(280px 120px at 14% 50%, color-mix(in srgb, var(--cap-glow, #64748b) 28%, transparent), transparent 72%),
-    radial-gradient(240px 100px at var(--mx, 50%) 0%, rgba(255, 255, 255, 0.08), transparent 70%);
+    radial-gradient(280px 120px at 14% 50%, color-mix(in srgb, var(--cap-glow, #94c5be) 17%, transparent), transparent 72%),
+    radial-gradient(240px 110px at var(--mx, 38%) 50%, rgba(164, 214, 210, 0.18), transparent 72%);
 }
 
 .cap-sheen::after {
@@ -778,8 +778,8 @@
   inset: 0;
   border-radius: inherit;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.045);
   pointer-events: none;
 }
 
@@ -809,7 +809,7 @@
 }
 
 .cap-open-hit:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(15, 23, 42, 0.045);
 }
 
 .cap-cover-holder {
@@ -830,7 +830,7 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.34);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
 }
 
 .cap-cover::after {
@@ -839,7 +839,7 @@
   inset: 0;
   z-index: 3;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
   pointer-events: none;
 }
 
@@ -853,12 +853,12 @@
 .cap-title {
   font-size: 13px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--text);
 }
 
 .cap-artist {
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.64);
+  color: var(--text-2);
 }
 
 .cap-mid {
@@ -881,12 +881,12 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--text-2);
   transition: color 0.18s var(--ease), transform 0.24s var(--ease-spring), background 0.18s var(--ease);
 }
 
 .ctrl-btn:hover {
-  color: #ffffff;
+  color: var(--text);
   transform: scale(1.12);
 }
 
@@ -895,19 +895,19 @@
 }
 
 .ctrl-btn.on {
-  color: #ffffff;
+  color: var(--text);
 }
 
 .ctrl-btn.play {
   width: 34px;
   height: 34px;
   background: transparent;
-  color: #ffffff;
+  color: var(--text);
 }
 
 .ctrl-btn.play:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--text);
   transform: scale(1.14);
 }
 
@@ -921,7 +921,7 @@
 
 .cap-progress .time {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.54);
+  color: var(--text-3);
   text-align: center;
 }
 
@@ -933,27 +933,27 @@
 }
 
 .capsule .icon-btn {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--text-2);
 }
 
 .capsule .icon-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.11);
+  color: var(--text);
+  background: rgba(15, 23, 42, 0.055);
 }
 
 .capsule .chip {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.88);
+  background: rgba(15, 23, 42, 0.06);
+  border: 0;
+  color: var(--text-2);
 }
 
 .capsule .chip:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  background: rgba(15, 23, 42, 0.1);
+  color: var(--text);
 }
 
 .capsule .chip.quality {
-  color: #ffffff;
+  color: var(--text);
 }
 
 .chip {
@@ -1066,7 +1066,7 @@ input[type='range']::-moz-range-thumb {
   transform: scale(1.42);
 }
 
-/* ============ 队列抽屉（与深曜石底栏同源材质） ============ */
+/* ============ 队列抽屉（浅色液态玻璃，与底栏同源） ============ */
 .queue-drawer {
   position: fixed;
   right: 28px;
@@ -1077,8 +1077,7 @@ input[type='range']::-moz-range-thumb {
   width: 356px;
   max-height: min(520px, calc(100dvh - 180px));
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  color: #ffffff;
+  color: var(--text);
   overflow: hidden;
   transform-origin: bottom right;
   will-change: transform, opacity;
@@ -1089,55 +1088,55 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   gap: 8px;
   padding: 12px 12px 10px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
 }
 
 .qd-head h3 {
   flex: 1;
   font-size: 13.5px;
   font-weight: 660;
-  color: #ffffff;
+  color: var(--text);
 }
 
 .qd-count {
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--text-3);
 }
 
 .qd-body {
   flex: 1;
   min-height: 0;
   padding: 6px 8px 10px;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .qd-empty {
   padding: 28px 8px;
   text-align: center;
   font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.54);
+  color: var(--text-3);
 }
 
 .queue-drawer .icon-btn {
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--text-2);
 }
 
 .queue-drawer .icon-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.11);
+  color: var(--text);
+  background: rgba(15, 23, 42, 0.055);
 }
 
 .queue-drawer .track-title {
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--text);
 }
 
 .queue-drawer .track-sub,
 .queue-drawer .queue-dur {
-  color: rgba(255, 255, 255, 0.54);
+  color: var(--text-2);
 }
 
 .queue-drawer .handle-dots {
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--text-3);
 }
 
 .queue-list {
@@ -1165,6 +1164,14 @@ input[type='range']::-moz-range-thumb {
 
 .queue-row.current {
   background: rgba(255, 255, 255, 0.13);
+}
+
+.queue-drawer .queue-row:hover {
+  background: rgba(15, 23, 42, 0.045);
+}
+
+.queue-drawer .queue-row.current {
+  background: rgba(15, 23, 42, 0.075);
 }
 
 .queue-press {
@@ -1227,6 +1234,16 @@ input[type='range']::-moz-range-thumb {
 
 .queue-row.drop-target {
   box-shadow: inset 0 2px 0 #ffffff;
+}
+
+.queue-drawer .queue-row.dragged {
+  opacity: 0.6;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+}
+
+.queue-drawer .queue-row.drop-target {
+  box-shadow: inset 0 2px 0 var(--text);
 }
 
 .queue-row.shift-up {

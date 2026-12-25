@@ -68,7 +68,7 @@ export function QueueDrawer({ open }: { open: boolean }) {
   if (!mounted) return null;
 
   return (
-    <aside ref={asideRef} className="queue-drawer obsidian-glass" aria-label="播放队列">
+    <aside ref={asideRef} className="queue-drawer glass" aria-label="播放队列">
       <header className="qd-head">
         <h3>播放队列</h3>
         <span className="qd-count tnum">{app.queue.items.length} 首</span>

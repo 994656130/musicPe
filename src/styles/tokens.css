@@ -17,11 +17,7 @@
 
   --glass-bg: rgba(255, 255, 255, 0.86);
   --glass-border: rgba(255, 255, 255, 0.94);
-  --glass-shadow: 0 18px 44px rgba(15, 23, 42, 0.11), 0 2px 8px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(15, 23, 42, 0.05);
-
-  --obsidian-bg: rgba(18, 20, 27, 0.88);
-  --obsidian-border: rgba(255, 255, 255, 0.11);
-  --obsidian-shadow: 0 22px 50px -10px rgba(15, 23, 42, 0.42), 0 6px 18px rgba(15, 23, 42, 0.2), 0 0 0 0.5px rgba(15, 23, 42, 0.45);
+  --glass-shadow: 0 18px 44px -8px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.98);
 
   --scrollbar-thumb: rgba(15, 23, 42, 0.16);
   --scrollbar-track: transparent;
