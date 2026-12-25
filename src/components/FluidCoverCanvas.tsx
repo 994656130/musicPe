@@ -10,6 +10,22 @@ interface Props {
 
 const SIZE = 160;
 
+/** 极暗封面提亮为低饱和暮色，避免全黑封面让背景塌陷成死黑 */
+function liftDarkHex(hex: string, fallbackHex: string): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return fallbackHex;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  if ([r, g, b].some(Number.isNaN)) return fallbackHex;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (lum >= 62) return hex;
+  if (Math.max(r, g, b) - Math.min(r, g, b) < 12) return fallbackHex;
+  const boost = 68 / Math.max(lum, 18);
+  const clamp = (n: number) => Math.min(180, Math.round(n * boost + 14));
+  return `#${[clamp(r), clamp(g), clamp(b)].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
 export function FluidCoverCanvas({ coverUrl, seed, reducedMotion }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
@@ -27,18 +43,21 @@ export function FluidCoverCanvas({ coverUrl, seed, reducedMotion }: Props) {
     if (!ctx) return;
 
     const cols = colorsRef.current;
+    const glowA = liftDarkHex(cols[0] ?? '#3b4a66', '#3a4a63');
+    const glowB = liftDarkHex(cols[1] ?? '#2a3548', '#2a394e');
+
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-    ctx.fillStyle = cols[3] ?? cols[0];
+    ctx.fillStyle = '#12151e';
     ctx.fillRect(0, 0, SIZE, SIZE);
 
     const img = imgRef.current;
     if (img && img.complete && img.naturalWidth > 0) {
       // 多层真实专辑封面慢速旋转漂移叠加，呈现油画般自然晕染
       const layers = [
-        { scale: 1.55, speed: 0.055, ox: 0.14, oy: 0.12, alpha: 0.88, dir: 1 },
-        { scale: 1.85, speed: -0.042, ox: -0.18, oy: 0.15, alpha: 0.52, dir: -1 },
-        { scale: 1.4, speed: 0.032, ox: 0.1, oy: -0.16, alpha: 0.44, dir: 1 },
+        { scale: 1.55, speed: 0.055, ox: 0.14, oy: 0.12, alpha: 0.86, dir: 1 },
+        { scale: 1.85, speed: -0.042, ox: -0.18, oy: 0.15, alpha: 0.5, dir: -1 },
+        { scale: 1.4, speed: 0.032, ox: 0.1, oy: -0.16, alpha: 0.42, dir: 1 },
       ];
       for (let i = 0; i < layers.length; i++) {
         const l = layers[i];
@@ -52,7 +71,22 @@ export function FluidCoverCanvas({ coverUrl, seed, reducedMotion }: Props) {
         ctx.drawImage(img, -dim / 2, -dim / 2, dim, dim);
         ctx.restore();
       }
+
+      // 柔和环境提亮光晕，保证暗黑封面也保持通透层次感
+      ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = 1;
+      const washes = [
+        { col: glowA, x: 0.28 + 0.18 * Math.sin(t * 0.13), y: 0.3 + 0.15 * Math.cos(t * 0.11), a: 0.28 },
+        { col: glowB, x: 0.72 + 0.16 * Math.cos(t * 0.1), y: 0.68 + 0.16 * Math.sin(t * 0.12), a: 0.24 },
+      ];
+      for (const w of washes) {
+        const g = ctx.createRadialGradient(SIZE * w.x, SIZE * w.y, 0, SIZE * w.x, SIZE * w.y, SIZE * 0.68);
+        g.addColorStop(0, withAlpha(w.col, w.a));
+        g.addColorStop(1, withAlpha(w.col, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, SIZE, SIZE);
+      }
+      ctx.globalCompositeOperation = 'source-over';
       return;
     }
 

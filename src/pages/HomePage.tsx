@@ -70,6 +70,11 @@ function DesktopHome() {
         <div key={app.filter} className="stage-enter">
           {heroTracks.length > 0 && (
             <section className="hero" style={heroStyle}>
+              {heroTracks[0]?.coverUrl && (
+                <div className="hero-bg" aria-hidden="true">
+                  <img src={heroTracks[0].coverUrl} alt="" className="hero-bg-img" draggable={false} />
+                </div>
+              )}
               <div className="hero-left min0">
                 <div className="hero-title-row">
                   <h2>{heroTitle}</h2>
@@ -139,7 +144,7 @@ function DesktopHome() {
                     </div>
                     <button
                       type="button"
-                      className="icon-btn sm"
+                      className={`icon-btn sm listen-like${app.liked.has(track.id) ? ' is-liked' : ''}`}
                       aria-label={app.liked.has(track.id) ? '取消喜欢' : '喜欢'}
                       onClick={() => app.toggleLike(track)}
                     >

@@ -39,7 +39,7 @@ export function Sidebar() {
 
   const account = app.accounts.find((a) => a.isLoggedIn);
   const logged = new Set(app.accounts.filter((a) => a.isLoggedIn).map((a) => a.platform));
-  const favs = app.feed?.recommendedPlaylists ?? [];
+  const favs = (app.feed?.recommendedPlaylists ?? []).slice(0, 6);
   const likedList = [...app.liked.values()];
 
   const playLiked = () => {
@@ -133,7 +133,7 @@ export function Sidebar() {
           <section className="side-group">
             <div className="side-head">
               <button type="button" className="side-title" onClick={() => setOpenFavs((v) => !v)}>
-                <span>收藏的歌单</span>
+                <span>精选歌单</span>
                 <ChevronDown size={13} className={openFavs ? '' : 'rot'} />
               </button>
             </div>

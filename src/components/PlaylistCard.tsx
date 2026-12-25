@@ -14,6 +14,9 @@ export function PlaylistCard({ playlist, onOpen }: { playlist: Playlist; onOpen:
             {formatCount(playlist.playCount)}
           </span>
         )}
+        <span className="pl-hover-play" aria-hidden="true">
+          <Play size={14} fill="currentColor" />
+        </span>
       </div>
       <span className="pl-name clamp2">{playlist.name}</span>
     </button>

@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   ListMusic,
   Maximize2,
@@ -13,21 +13,27 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useApp } from '../state/store';
+import { usePalette } from '../hooks/usePalette';
 import { SquigglySeekbar } from './SquigglySeekbar';
 import { BlurSwapText, CrossfadeCover, MorphToggleIcon } from './MotionPrimitives';
 import { VolumeSlider } from './VolumeSlider';
 import { artistNames, formatTime, QUALITY_LABEL } from '../utils/format';
+
+const DOCK_FALLBACK = ['#5c7cfa', '#495057', '#212529', '#12141a'];
 
 export function PlayerCapsule() {
   const app = useApp();
   const capsuleRef = useRef<HTMLDivElement>(null);
   const coverRef = useRef<HTMLDivElement>(null);
   const track = app.currentTrack;
-  if (!track) return null;
-
   const resolved = app.payload?.resolvedTrack ?? track;
+  const coverUrl = resolved?.coverUrl ?? track?.coverUrl ?? null;
+  const dockPalette = usePalette(coverUrl, DOCK_FALLBACK);
+  if (!track || !resolved) return null;
+
   const needFallback = Boolean(app.payload?.fallbackMatch) || !track.playable;
   const muted = app.volume <= 0.001;
+  const dockStyle = { '--cap-glow': dockPalette[0] } as CSSProperties;
 
   const openFromCapsule = () => app.openImmersiveFrom(capsuleRef.current, coverRef.current);
 
@@ -41,7 +47,8 @@ export function PlayerCapsule() {
       <div
         ref={capsuleRef}
         data-player-capsule
-        className="capsule glass"
+        className="capsule obsidian-glass"
+        style={dockStyle}
         role="region"
         aria-label="播放控制"
         onPointerMove={onPointerMove}
@@ -145,7 +152,7 @@ export function PlayerCapsule() {
               inactiveIcon={<Volume2 size={16} />}
             />
           </button>
-          <VolumeSlider value={app.volume} onChange={app.setVolume} tone="light" className="cap-vol" />
+          <VolumeSlider value={app.volume} onChange={app.setVolume} tone="dark" className="cap-vol" />
           <button
             type="button"
             className="icon-btn sm"

@@ -1,9 +1,11 @@
 :root {
-  --bg: #ffffff;
-  --sidebar-bg: linear-gradient(180deg, rgba(218, 240, 236, 0.72) 0%, rgba(233, 243, 246, 0.72) 55%, rgba(238, 242, 246, 0.82) 100%);
+  --bg: #eef1f5;
+  --shell-bg: #eef1f5;
+  --canvas-bg: #ffffff;
+  --sidebar-bg: transparent;
   --text: #111827;
   --text-2: #5b6472;
-  --text-3: #94a0b2;
+  --text-3: #8c96a8;
   --line: rgba(15, 23, 42, 0.06);
   --line-2: rgba(15, 23, 42, 0.1);
 
@@ -13,11 +15,15 @@
   --like-b: #f43f5e;
   --like-grad: linear-gradient(135deg, #ef4444 0%, #f43f5e 100%);
 
-  --glass-bg: rgba(255, 255, 255, 0.84);
-  --glass-border: rgba(255, 255, 255, 0.92);
+  --glass-bg: rgba(255, 255, 255, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.94);
   --glass-shadow: 0 18px 44px rgba(15, 23, 42, 0.11), 0 2px 8px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(15, 23, 42, 0.05);
 
-  --scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --obsidian-bg: rgba(18, 20, 27, 0.88);
+  --obsidian-border: rgba(255, 255, 255, 0.11);
+  --obsidian-shadow: 0 22px 50px -10px rgba(15, 23, 42, 0.42), 0 6px 18px rgba(15, 23, 42, 0.2), 0 0 0 0.5px rgba(15, 23, 42, 0.45);
+
+  --scrollbar-thumb: rgba(15, 23, 42, 0.16);
   --scrollbar-track: transparent;
 
   --font: "Inter Variable", "SF Pro Display", "PingFang SC", "Noto Sans SC", "HarmonyOS Sans SC", "Sarasa UI SC", "Microsoft YaHei UI", system-ui, sans-serif;
@@ -27,7 +33,7 @@
   --r-lg: 22px;
   --r-md: 16px;
   --r-sm: 12px;
-  --sidebar-w: 224px;
+  --sidebar-w: 228px;
 
   /* 播放条 / 沉浸层波浪与进度配色 */
   --seek-played: #111827;

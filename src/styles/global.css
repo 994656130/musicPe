@@ -225,13 +225,20 @@ body {
   background: var(--qqmusic);
 }
 
-/* 液态玻璃 */
+/* 液态玻璃 / 深曜石磨砂 */
 .glass {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   backdrop-filter: blur(26px) saturate(180%);
   -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+.obsidian-glass {
+  background: var(--obsidian-bg);
+  box-shadow: var(--obsidian-shadow);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
 }
 
 /* 空态 */
@@ -255,7 +262,7 @@ body {
   color: var(--text-3);
 }
 
-/* 提示 */
+/* 提示（与深曜石底栏统一的悬浮轻通知） */
 .toast {
   position: fixed;
   top: 16px;
@@ -263,14 +270,14 @@ body {
   z-index: 400;
   padding: 9px 18px;
   border-radius: 999px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.13), 0 2px 8px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(26px) saturate(180%);
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  background: rgba(18, 20, 27, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.28), 0 3px 10px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   font-size: 13px;
   font-weight: 540;
-  color: var(--text);
+  color: #ffffff;
   animation: toast-in 0.32s ease-out both;
 }
 
@@ -310,9 +317,9 @@ body {
 /* 页面通用 */
 .page {
   width: 100%;
-  max-width: 1020px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 4px 32px 140px;
+  padding: 2px 34px 132px;
   animation: page-in 0.28s var(--ease) both;
 }
 
@@ -466,17 +473,44 @@ body {
   gap: 3px;
   padding: 2px 7px;
   border-radius: 8px;
-  background: rgba(17, 24, 39, 0.42);
+  background: rgba(17, 24, 39, 0.46);
   color: #fff;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 520;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
 
+.pl-hover-play {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding-left: 2px;
+  border-radius: 50%;
+  background: rgba(18, 20, 27, 0.78);
+  color: #fff;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.9);
+  transition: opacity 0.2s var(--ease), transform 0.28s var(--ease-spring);
+}
+
+.pl-card:hover .pl-hover-play,
+.pl-card:focus-visible .pl-hover-play {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
 .pl-name {
   font-size: 13px;
-  line-height: 1.35;
+  font-weight: 520;
+  line-height: 1.38;
   color: var(--text);
 }
 
@@ -786,8 +820,10 @@ body {
   .imm-cover-wrap,
   .m-cover-wrap,
   .pl-cover,
+  .pl-hover-play,
   .queue-row,
   .listen-item,
+  .listen-like,
   .seg-thumb {
     animation: none;
     transition: none;
@@ -815,8 +851,10 @@ body {
 [data-reduced-motion='true'] .imm-cover-wrap,
 [data-reduced-motion='true'] .m-cover-wrap,
 [data-reduced-motion='true'] .pl-cover,
+[data-reduced-motion='true'] .pl-hover-play,
 [data-reduced-motion='true'] .queue-row,
 [data-reduced-motion='true'] .listen-item,
+[data-reduced-motion='true'] .listen-like,
 [data-reduced-motion='true'] .seg-thumb {
   transition: none;
 }
