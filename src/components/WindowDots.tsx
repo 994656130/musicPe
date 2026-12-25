@@ -1,5 +1,4 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { Minus, Square, X } from 'lucide-react';
 import { windowClose, windowMinimize, windowToggleMaximize } from '../services/tauri';
 
 export function WindowDots() {
@@ -13,7 +12,15 @@ export function WindowDots() {
         title="关闭"
         onClick={() => void windowClose().catch(() => {})}
       >
-        <X size={7} strokeWidth={3} />
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M5.25 5.25L10.75 10.75M10.75 5.25L5.25 10.75"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        </svg>
       </button>
       <button
         type="button"
@@ -22,7 +29,15 @@ export function WindowDots() {
         title="最小化"
         onClick={() => void windowMinimize().catch(() => {})}
       >
-        <Minus size={7} strokeWidth={3} />
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M4.5 8H11.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        </svg>
       </button>
       <button
         type="button"
@@ -31,7 +46,10 @@ export function WindowDots() {
         title="最大化或还原"
         onClick={() => void windowToggleMaximize().catch(() => {})}
       >
-        <Square size={6} strokeWidth={3} />
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M5.1 5.1H9.3L5.1 9.3Z" fill="currentColor" />
+          <path d="M10.9 10.9H6.7L10.9 6.7Z" fill="currentColor" />
+        </svg>
       </button>
     </div>
   );
