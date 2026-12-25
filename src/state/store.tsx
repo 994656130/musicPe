@@ -30,6 +30,32 @@ import { mixLists, QUALITY_ORDER } from '../utils/format';
 export type Filter = 'all' | Platform;
 export type PageKind = 'home' | 'search' | 'charts' | 'recent' | 'cache' | 'my' | 'playlist';
 export type DialogName = 'account' | 'fallback' | 'settings';
+export type PlaybackMode = 'list' | 'single' | 'shuffle';
+export type CoverStyle = 'square' | 'vinyl' | 'disc';
+
+const COVER_STYLE_KEY = 'musicpe.coverStyle';
+
+function readCoverStyle(): CoverStyle {
+  try {
+    const raw = window.localStorage.getItem(COVER_STYLE_KEY);
+    if (raw === 'square' || raw === 'vinyl' || raw === 'disc') return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return 'square';
+}
+
+export function derivePlaybackMode(queue: QueueState): PlaybackMode {
+  if (queue.shuffle) return 'shuffle';
+  if (queue.repeatMode === 'single') return 'single';
+  return 'list';
+}
+
+export const PLAYBACK_MODE_LABEL: Record<PlaybackMode, string> = {
+  list: '列表循环',
+  single: '单曲循环',
+  shuffle: '随机播放',
+};
 
 export interface ImmersiveOrigin {
   capsule: DOMRect;
@@ -90,6 +116,10 @@ export interface AppStore {
   enqueueNextTrack: (track: Track) => void;
   toggleShuffleMode: () => void;
   cycleRepeatMode: () => void;
+  playbackMode: PlaybackMode;
+  cyclePlaybackMode: () => void;
+  coverStyle: CoverStyle;
+  setCoverStyle: (style: CoverStyle) => void;
   reloadPlayback: () => void;
 
   settings: Settings;
@@ -147,7 +177,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lyric, setLyric] = useState<LyricDocument | null>(null);
   const [lyricLoading, setLyricLoading] = useState(false);
   const [liked, setLiked] = useState<Map<string, Track>>(new Map());
+  const [coverStyle, setCoverStyleState] = useState<CoverStyle>(readCoverStyle);
   const [immersive, setImmersive] = useState(false);
+
+  const setCoverStyle = useCallback((style: CoverStyle) => {
+    setCoverStyleState(style);
+    try {
+      window.localStorage.setItem(COVER_STYLE_KEY, style);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
   const immersiveOriginRef = useRef<ImmersiveOrigin | null>(null);
   const openImmersiveFrom = useCallback(
     (capsuleEl?: HTMLElement | null, coverEl?: HTMLElement | null) => {
@@ -403,6 +443,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     api.cycleRepeat().then(setQueueState, () => {});
   }, []);
 
+  const cyclePlaybackMode = useCallback(() => {
+    api.cyclePlaybackMode().then(
+      (nextQueue) => {
+        setQueueState(nextQueue);
+        showToast(PLAYBACK_MODE_LABEL[derivePlaybackMode(nextQueue)]);
+      },
+      () => {},
+    );
+  }, [showToast]);
+
+  const playbackMode = derivePlaybackMode(queue);
+
   const currentTrack = queue.currentIndex !== null ? (queue.items[queue.currentIndex] ?? null) : null;
   const payload = player.payload;
 
@@ -569,6 +621,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     enqueueNextTrack,
     toggleShuffleMode,
     cycleRepeatMode,
+    playbackMode,
+    cyclePlaybackMode,
+    coverStyle,
+    setCoverStyle,
     reloadPlayback: player.reload,
     settings,
     patchSettings,

@@ -5,16 +5,14 @@ import {
   Maximize2,
   Pause,
   Play,
-  Repeat,
-  Repeat1,
-  Shuffle,
   SkipBack,
   SkipForward,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useApp } from '../state/store';
+import { PLAYBACK_MODE_LABEL, useApp } from '../state/store';
 import { usePalette } from '../hooks/usePalette';
+import { PlaybackModeIcon } from './AlbumCoverStage';
 import { SquigglySeekbar } from './SquigglySeekbar';
 import { BlurSwapText, CrossfadeCover, MorphToggleIcon } from './MotionPrimitives';
 import { QualityMenu } from './QualityMenu';
@@ -94,17 +92,8 @@ export function PlayerCapsule() {
 
         <div className="cap-mid">
           <div className="cap-ctrls">
-            <button
-              type="button"
-              className={`ctrl-btn${app.queue.shuffle ? ' on' : ''}`}
-              aria-label="随机播放"
-              aria-pressed={app.queue.shuffle}
-              onClick={app.toggleShuffleMode}
-            >
-              <Shuffle size={14} />
-            </button>
             <button type="button" className="ctrl-btn" aria-label="上一首" onClick={app.prev}>
-              <SkipBack size={15} fill="currentColor" />
+              <SkipBack size={16} fill="currentColor" />
             </button>
             <button
               type="button"
@@ -114,24 +103,12 @@ export function PlayerCapsule() {
             >
               <MorphToggleIcon
                 active={app.isPlaying}
-                activeIcon={<Pause size={18} fill="currentColor" />}
-                inactiveIcon={<Play size={18} fill="currentColor" />}
+                activeIcon={<Pause size={19} fill="currentColor" />}
+                inactiveIcon={<Play size={19} fill="currentColor" />}
               />
             </button>
             <button type="button" className="ctrl-btn" aria-label="下一首" onClick={app.next}>
-              <SkipForward size={15} fill="currentColor" />
-            </button>
-            <button
-              type="button"
-              className={`ctrl-btn${app.queue.repeatMode !== 'off' ? ' on' : ''}`}
-              aria-label="循环模式"
-              onClick={app.cycleRepeatMode}
-            >
-              <MorphToggleIcon
-                active={app.queue.repeatMode === 'single'}
-                activeIcon={<Repeat1 size={14} />}
-                inactiveIcon={<Repeat size={14} />}
-              />
+              <SkipForward size={16} fill="currentColor" />
             </button>
           </div>
           <div className="cap-progress">
@@ -172,6 +149,15 @@ export function PlayerCapsule() {
             <VolumeSlider value={app.volume} onChange={app.setVolume} tone="light" className="cap-vol" />
           </div>
           <div className="cap-tool-group">
+            <button
+              type="button"
+              className="icon-btn sm"
+              aria-label={`播放模式：${PLAYBACK_MODE_LABEL[app.playbackMode]}`}
+              title={PLAYBACK_MODE_LABEL[app.playbackMode]}
+              onClick={app.cyclePlaybackMode}
+            >
+              <PlaybackModeIcon mode={app.playbackMode} size={14} />
+            </button>
             <button
               type="button"
               className="icon-btn sm"

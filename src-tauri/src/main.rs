@@ -167,6 +167,7 @@ fn main() -> ExitCode {
             commands::queue_prev,
             commands::toggle_shuffle,
             commands::cycle_repeat,
+            commands::cycle_playback_mode,
             commands::get_recent_tracks,
             commands::get_settings,
             commands::update_settings,

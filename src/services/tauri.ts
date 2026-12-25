@@ -44,6 +44,7 @@ export const queueNext = (autoAdvance = false) => invoke<QueueState>('queue_next
 export const queuePrev = () => invoke<QueueState>('queue_prev');
 export const toggleShuffle = () => invoke<QueueState>('toggle_shuffle');
 export const cycleRepeat = () => invoke<QueueState>('cycle_repeat');
+export const cyclePlaybackMode = () => invoke<QueueState>('cycle_playback_mode');
 export const getRecentTracks = () => invoke<Track[]>('get_recent_tracks');
 
 export const getSettings = () => invoke<Settings>('get_settings');

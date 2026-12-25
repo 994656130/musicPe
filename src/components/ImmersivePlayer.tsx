@@ -6,20 +6,18 @@ import {
   ListPlus,
   Pause,
   Play,
-  Repeat,
-  Repeat1,
-  Shuffle,
   SkipBack,
   SkipForward,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useApp } from '../state/store';
+import { PLAYBACK_MODE_LABEL, useApp } from '../state/store';
+import { AlbumCoverStage, CoverStyleMenu, PlaybackModeIcon } from './AlbumCoverStage';
 import { FluidCoverCanvas } from './FluidCoverCanvas';
 import { DepthLyricsView } from './DepthLyricsView';
 import { QueueList } from './QueueList';
 import { SquigglySeekbar } from './SquigglySeekbar';
-import { BlurSwapText, CrossfadeCover, MorphToggleIcon } from './MotionPrimitives';
+import { BlurSwapText, MorphToggleIcon } from './MotionPrimitives';
 import { QualityMenu } from './QualityMenu';
 import { VolumeSlider } from './VolumeSlider';
 import { artistNames, formatTime } from '../utils/format';
@@ -259,7 +257,13 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
         <div className="imm-body">
           <section className="imm-left">
             <div ref={coverWrapRef} className={`imm-cover-wrap${app.isPlaying ? ' playing' : ''}`}>
-              <CrossfadeCover url={cover} className="imm-cover" iconSize={44} reducedMotion={app.reducedMotion} />
+              <AlbumCoverStage
+                url={cover}
+                style={app.coverStyle}
+                playing={app.isPlaying && open}
+                reducedMotion={app.reducedMotion}
+                iconSize={44}
+              />
             </div>
 
             <div ref={lowerRef} className="imm-left-lower">
@@ -318,12 +322,12 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
               <div className="imm-ctrls">
                 <button
                   type="button"
-                  className={`imm-ctrl${app.queue.shuffle ? ' on' : ''}`}
-                  aria-label="随机播放"
-                  aria-pressed={app.queue.shuffle}
-                  onClick={app.toggleShuffleMode}
+                  className="imm-ctrl"
+                  aria-label={`播放模式：${PLAYBACK_MODE_LABEL[app.playbackMode]}`}
+                  title={PLAYBACK_MODE_LABEL[app.playbackMode]}
+                  onClick={app.cyclePlaybackMode}
                 >
-                  <Shuffle size={18} />
+                  <PlaybackModeIcon mode={app.playbackMode} size={18} />
                 </button>
                 <button type="button" className="imm-ctrl" aria-label="上一首" onClick={app.prev}>
                   <SkipBack size={23} fill="currentColor" />
@@ -343,18 +347,11 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
                 <button type="button" className="imm-ctrl" aria-label="下一首" onClick={app.next}>
                   <SkipForward size={23} fill="currentColor" />
                 </button>
-                <button
-                  type="button"
-                  className={`imm-ctrl${app.queue.repeatMode !== 'off' ? ' on' : ''}`}
-                  aria-label="循环模式"
-                  onClick={app.cycleRepeatMode}
-                >
-                  <MorphToggleIcon
-                    active={app.queue.repeatMode === 'single'}
-                    activeIcon={<Repeat1 size={18} />}
-                    inactiveIcon={<Repeat size={18} />}
-                  />
-                </button>
+                <CoverStyleMenu
+                  value={app.coverStyle}
+                  reducedMotion={app.reducedMotion}
+                  onSelect={app.setCoverStyle}
+                />
               </div>
 
               <div className="imm-vol">

@@ -224,6 +224,14 @@ pub fn cycle_repeat(state: State<'_, AppState>) -> AppResult<QueueState> {
 }
 
 #[tauri::command]
+pub fn cycle_playback_mode(state: State<'_, AppState>) -> AppResult<QueueState> {
+    state.change_queue(|q| {
+        q.cycle_playback_mode();
+        Ok(())
+    })
+}
+
+#[tauri::command]
 pub fn get_recent_tracks(state: State<'_, AppState>) -> AppResult<Vec<Track>> {
     Ok(state.store.recent_tracks()?)
 }

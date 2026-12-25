@@ -6,13 +6,11 @@ import {
   Music2,
   Pause,
   Play,
-  Repeat,
-  Repeat1,
-  Shuffle,
   SkipBack,
   SkipForward,
 } from 'lucide-react';
-import { useApp } from '../state/store';
+import { PLAYBACK_MODE_LABEL, useApp } from '../state/store';
+import { AlbumCoverStage, CoverStyleMenu, PlaybackModeIcon } from './AlbumCoverStage';
 import { FluidCoverCanvas } from './FluidCoverCanvas';
 import { DepthLyricsView } from './DepthLyricsView';
 import { SquigglySeekbar } from './SquigglySeekbar';
@@ -177,7 +175,14 @@ export function MobileImmersive({ open }: { open: boolean }) {
         {sub === 'cover' && (
           <div className="m-cover-view">
             <div className={`m-cover-wrap${app.isPlaying ? ' playing' : ''}`}>
-              <Cover url={cover} className="m-cover" iconSize={44} />
+              <AlbumCoverStage
+                url={cover}
+                style={app.coverStyle}
+                playing={app.isPlaying && open}
+                reducedMotion={app.reducedMotion}
+                iconSize={44}
+                className="m-cover-stage"
+              />
             </div>
             <div className="m-meta min0">
               <h1 className="m-title ellipsis">{track.title}</h1>
@@ -193,12 +198,12 @@ export function MobileImmersive({ open }: { open: boolean }) {
             <div className="m-ctrls">
               <button
                 type="button"
-                className={`m-play${app.queue.shuffle ? ' on' : ''}`}
-                aria-label="随机播放"
-                aria-pressed={app.queue.shuffle}
-                onClick={app.toggleShuffleMode}
+                className="m-play"
+                aria-label={`播放模式：${PLAYBACK_MODE_LABEL[app.playbackMode]}`}
+                title={PLAYBACK_MODE_LABEL[app.playbackMode]}
+                onClick={app.cyclePlaybackMode}
               >
-                <Shuffle size={17} />
+                <PlaybackModeIcon mode={app.playbackMode} size={17} />
               </button>
               <button type="button" className="m-play" aria-label="上一首" onClick={app.prev}>
                 <SkipBack size={22} fill="currentColor" />
@@ -207,14 +212,12 @@ export function MobileImmersive({ open }: { open: boolean }) {
               <button type="button" className="m-play" aria-label="下一首" onClick={app.next}>
                 <SkipForward size={22} fill="currentColor" />
               </button>
-              <button
-                type="button"
-                className={`m-play${app.queue.repeatMode !== 'off' ? ' on' : ''}`}
-                aria-label="循环模式"
-                onClick={app.cycleRepeatMode}
-              >
-                {app.queue.repeatMode === 'single' ? <Repeat1 size={17} /> : <Repeat size={17} />}
-              </button>
+              <CoverStyleMenu
+                value={app.coverStyle}
+                reducedMotion={app.reducedMotion}
+                onSelect={app.setCoverStyle}
+                buttonClassName="m-play"
+              />
             </div>
           </div>
         )}
@@ -262,20 +265,12 @@ export function MobileImmersive({ open }: { open: boolean }) {
               <div className="m-queue-tools">
                 <button
                   type="button"
-                  className={`m-imm-btn${app.queue.shuffle ? ' on' : ''}`}
-                  aria-label="随机播放"
-                  aria-pressed={app.queue.shuffle}
-                  onClick={app.toggleShuffleMode}
+                  className="m-imm-btn"
+                  aria-label={`播放模式：${PLAYBACK_MODE_LABEL[app.playbackMode]}`}
+                  title={PLAYBACK_MODE_LABEL[app.playbackMode]}
+                  onClick={app.cyclePlaybackMode}
                 >
-                  <Shuffle size={17} />
-                </button>
-                <button
-                  type="button"
-                  className={`m-imm-btn${app.queue.repeatMode !== 'off' ? ' on' : ''}`}
-                  aria-label="循环模式"
-                  onClick={app.cycleRepeatMode}
-                >
-                  {app.queue.repeatMode === 'single' ? <Repeat1 size={17} /> : <Repeat size={17} />}
+                  <PlaybackModeIcon mode={app.playbackMode} size={17} />
                 </button>
               </div>
             </div>

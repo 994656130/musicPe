@@ -523,6 +523,10 @@
   justify-content: center;
 }
 
+.m-cover-stage {
+  width: min(72vw, 300px);
+}
+
 .m-cover {
   width: min(72vw, 300px);
   aspect-ratio: 1;

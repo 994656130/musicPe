@@ -306,12 +306,116 @@ dialog:modal {
 }
 
 .set-select {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line-2);
+  min-width: 118px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
   border-radius: 10px;
-  background: #fff;
+  background: rgba(15, 23, 42, 0.03);
+  color: var(--text);
   font-size: 13px;
+  font-weight: 540;
+  cursor: pointer;
+  transition: background 0.16s var(--ease), border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.set-select:hover {
+  background: rgba(15, 23, 42, 0.055);
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+.set-select:focus-visible {
+  outline: 2px solid rgba(17, 24, 39, 0.35);
+  outline-offset: 2px;
+}
+
+@supports (appearance: base-select) {
+  .set-select,
+  .set-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .set-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .set-select::picker-icon {
+    color: var(--text-2);
+    font-size: 11px;
+    transition: transform 0.22s var(--ease);
+  }
+
+  .set-select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  .set-select::picker(select) {
+    min-width: 138px;
+    margin-block-start: 6px;
+    padding: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow:
+      0 18px 40px rgba(15, 23, 42, 0.16),
+      0 4px 12px rgba(15, 23, 42, 0.07),
+      0 0 0 1px rgba(15, 23, 42, 0.06);
+    backdrop-filter: blur(24px) saturate(180%);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+    transition:
+      opacity 0.18s var(--ease),
+      transform 0.22s var(--ease-spring),
+      display 0.18s allow-discrete,
+      overlay 0.18s allow-discrete;
+  }
+
+  .set-select:open::picker(select) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .set-select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
+
+  .set-select option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.14s var(--ease), color 0.14s var(--ease);
+  }
+
+  .set-select option:hover {
+    background: rgba(15, 23, 42, 0.055);
+    color: var(--text);
+  }
+
+  .set-select option:checked {
+    background: rgba(15, 23, 42, 0.075);
+    color: var(--text);
+    font-weight: 620;
+  }
+
+  .set-select option::checkmark {
+    order: 2;
+    margin-inline-start: auto;
+    color: var(--text);
+    font-size: 12px;
+  }
 }
 
 .set-switch {

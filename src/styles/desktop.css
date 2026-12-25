@@ -1456,13 +1456,14 @@ input[type='range']::-moz-range-thumb {
   vertical-align: -1px;
 }
 
-/* ============ 歌词（景深） ============ */
+/* ============ 歌词（纯锐利清晰 + 柔和透明度层次） ============ */
 .lyrics-scroll {
   position: relative;
   height: 100%;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 4px 0 2px;
+  padding: 0 14px 0 2px;
   scrollbar-width: none;
   mask-image: linear-gradient(transparent, black 14%, black 86%, transparent);
   -webkit-mask-image: linear-gradient(transparent, black 14%, black 86%, transparent);
@@ -1483,35 +1484,27 @@ input[type='range']::-moz-range-thumb {
   gap: 5px;
   padding: 11px 0;
   cursor: pointer;
-  transform-origin: left center;
-  transform: scale(0.975);
-  transition:
-    opacity 0.48s var(--ease),
-    transform 0.62s var(--ease-spring),
-    filter 0.48s var(--ease);
-  will-change: opacity, transform, filter;
+  transition: opacity 0.36s var(--ease), color 0.32s var(--ease);
 }
 
 .lyric-line:hover {
   opacity: 0.9 !important;
-  filter: blur(0px) !important;
-}
-
-.lyric-line.active {
-  transform: scale(1.02);
 }
 
 .lyric-text {
   font-size: clamp(22px, 2.2vw, 27px);
   line-height: 1.44;
-  font-weight: 680;
+  font-weight: 660;
   color: rgba(255, 255, 255, 0.92);
   letter-spacing: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .lyric-line.active .lyric-text {
   color: #fff;
-  text-shadow: 0 2px 24px rgba(255, 255, 255, 0.16);
+  font-weight: 720;
+  text-shadow: 0 2px 18px rgba(255, 255, 255, 0.14);
 }
 
 .lyric-word {

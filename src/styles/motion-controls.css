@@ -266,6 +266,37 @@
   place-items: center;
 }
 
+.style-menu {
+  min-width: 132px;
+}
+
+.style-item {
+  grid-template-columns: 1fr 16px;
+}
+
+.style-item-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-glyph {
+  display: inline-grid;
+  place-items: center;
+  animation: mode-pop 220ms var(--ease-spring) both;
+}
+
+@keyframes mode-pop {
+  from {
+    opacity: 0.4;
+    transform: scale(0.76);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .vol-track,
@@ -276,7 +307,8 @@
 
   .cf-top.cf-entering,
   .blur-swap,
-  .heart-pop {
+  .heart-pop,
+  .mode-glyph {
     animation: none;
   }
 }
@@ -289,6 +321,7 @@
 
 [data-reduced-motion='true'] .cf-top.cf-entering,
 [data-reduced-motion='true'] .blur-swap,
-[data-reduced-motion='true'] .heart-pop {
+[data-reduced-motion='true'] .heart-pop,
+[data-reduced-motion='true'] .mode-glyph {
   animation: none;
 }

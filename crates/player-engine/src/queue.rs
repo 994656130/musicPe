@@ -204,6 +204,23 @@ impl QueueManager {
             RepeatMode::Off => RepeatMode::List,
         };
     }
+
+    /// 网易云/QQ音乐式三态聚合切换：列表循环 → 单曲循环 → 随机播放 → 列表循环
+    pub fn cycle_playback_mode(&mut self) {
+        let (next_repeat, next_shuffle) = if self.state.shuffle {
+            (RepeatMode::List, false)
+        } else if self.state.repeat_mode == RepeatMode::Single {
+            (RepeatMode::List, true)
+        } else {
+            (RepeatMode::Single, false)
+        };
+        let shuffle_changed = self.state.shuffle != next_shuffle;
+        self.state.repeat_mode = next_repeat;
+        self.state.shuffle = next_shuffle;
+        if shuffle_changed {
+            self.reset_order();
+        }
+    }
 }
 
 #[cfg(test)]
@@ -333,5 +350,25 @@ mod tests {
         q.remove(0).unwrap();
         assert_eq!(q.current().unwrap().raw_id, "d");
         assert_eq!(q.state().current_index, Some(2));
+    }
+
+    #[test]
+    fn cycle_playback_mode_rotates_list_single_shuffle() {
+        let mut q = QueueManager::default();
+        q.set_queue(tracks(), Some(0)).unwrap();
+        assert_eq!(q.state().repeat_mode, RepeatMode::List);
+        assert!(!q.state().shuffle);
+
+        q.cycle_playback_mode();
+        assert_eq!(q.state().repeat_mode, RepeatMode::Single);
+        assert!(!q.state().shuffle);
+
+        q.cycle_playback_mode();
+        assert_eq!(q.state().repeat_mode, RepeatMode::List);
+        assert!(q.state().shuffle);
+
+        q.cycle_playback_mode();
+        assert_eq!(q.state().repeat_mode, RepeatMode::List);
+        assert!(!q.state().shuffle);
     }
 }

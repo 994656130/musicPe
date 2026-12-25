@@ -53,8 +53,10 @@ export function SettingsDialog() {
   return (
     <Modal open={open} title="设置" onClose={app.closeDialog} className="modal-narrow">
       <div className="set-row">
-        <span>默认音质</span>
+        <label htmlFor="settings-quality">默认音质</label>
         <select
+          id="settings-quality"
+          name="preferredQuality"
           className="set-select"
           value={app.settings.preferredQuality}
           onChange={(e) => app.patchSettings({ preferredQuality: e.target.value as AudioQuality })}

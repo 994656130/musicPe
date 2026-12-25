@@ -287,14 +287,43 @@
   will-change: transform;
 }
 
+/* ============ 唱片封面舞台（经典方封 3D 微倾 / 黑胶唱针 / 旋转光碟） ============ */
+.cover-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  perspective: 900px;
+}
+
+.stage-square {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(0.965);
+  transition: transform 0.45s var(--ease-spring), filter 0.4s var(--ease);
+  will-change: transform;
+}
+
+.cover-stage.playing .stage-square {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1);
+}
+
+.stage-square:hover {
+  transition: transform 0.14s ease-out;
+}
+
 .imm-cover {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
   border-radius: 16px;
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.46);
-  transform: scale(0.965);
-  transition: transform 0.52s var(--ease-spring);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.44);
+  transition: box-shadow 0.5s var(--ease);
+}
+
+.cover-stage.playing .imm-cover {
+  box-shadow: 0 32px 72px rgba(0, 0, 0, 0.54), 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .imm-cover::after {
@@ -309,8 +338,221 @@
   pointer-events: none;
 }
 
-.imm-cover-wrap.playing .imm-cover {
-  transform: scale(1);
+.stage-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: 16px;
+  background: radial-gradient(
+    260px 260px at var(--gx, 50%) var(--gy, 20%),
+    rgba(255, 255, 255, 0.18),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.28s var(--ease);
+  pointer-events: none;
+}
+
+.stage-square:hover .stage-glare {
+  opacity: 1;
+}
+
+/* 黑胶唱片模式 */
+.stage-vinyl {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.vinyl-platter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 93%;
+  height: 93%;
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      from 28deg,
+      rgba(255, 255, 255, 0.13) 0deg 26deg,
+      transparent 44deg 178deg,
+      rgba(255, 255, 255, 0.11) 196deg 222deg,
+      transparent 242deg 360deg
+    ),
+    radial-gradient(circle at 50% 50%, #1c1f26 0 42%, #0c0e13 43% 94%, #252a34 95% 98%, #0b0d12 100%);
+  box-shadow:
+    0 28px 66px rgba(0, 0, 0, 0.56),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 0 0 8px rgba(255, 255, 255, 0.03);
+  animation: record-spin 22s linear infinite;
+  animation-play-state: paused;
+  will-change: transform;
+}
+
+.cover-stage.playing .vinyl-platter {
+  animation-play-state: running;
+}
+
+.vinyl-grooves {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.045) 0 1px,
+    transparent 1px 4px
+  );
+  pointer-events: none;
+}
+
+.vinyl-art-ring {
+  position: relative;
+  z-index: 2;
+  width: 60%;
+  height: 60%;
+  padding: 4px;
+  border-radius: 50%;
+  background: rgba(10, 12, 18, 0.85);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+.vinyl-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.vinyl-spindle {
+  position: absolute;
+  z-index: 4;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, #e5e7eb 0 28%, #1f2430 34% 64%, #0b0d12 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.vinyl-arm {
+  position: absolute;
+  top: -10px;
+  right: -12px;
+  z-index: 6;
+  width: 38%;
+  aspect-ratio: 120 / 156;
+  transform-origin: 73.3% 15.4%;
+  transform: rotate(-25deg);
+  transition: transform 0.62s var(--ease-spring);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.42));
+  pointer-events: none;
+}
+
+.cover-stage.playing .vinyl-arm {
+  transform: rotate(0deg);
+}
+
+.vinyl-arm-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 旋转光碟模式 */
+.stage-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.disc-platter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 95%;
+  height: 95%;
+  border-radius: 50%;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.52);
+  animation: record-spin 26s linear infinite;
+  animation-play-state: paused;
+  will-change: transform;
+}
+
+.cover-stage.playing .disc-platter {
+  animation-play-state: running;
+}
+
+.disc-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.disc-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 15deg,
+    rgba(255, 255, 255, 0.16) 0deg 35deg,
+    transparent 65deg 195deg,
+    rgba(255, 255, 255, 0.12) 225deg 255deg,
+    transparent 290deg 360deg
+  );
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+
+.disc-hub {
+  position: absolute;
+  z-index: 4;
+  width: 24%;
+  height: 24%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(12, 15, 22, 0.78) 0 38%,
+    rgba(255, 255, 255, 0.24) 39% 54%,
+    rgba(255, 255, 255, 0.14) 55% 94%,
+    rgba(255, 255, 255, 0.36) 95% 100%
+  );
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+@keyframes record-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-platter,
+  .disc-platter {
+    animation: none;
+  }
+  .stage-square,
+  .vinyl-arm {
+    transition: none;
+  }
+}
+
+[data-reduced-motion='true'] .vinyl-platter,
+[data-reduced-motion='true'] .disc-platter {
+  animation: none;
+}
+
+[data-reduced-motion='true'] .stage-square,
+[data-reduced-motion='true'] .vinyl-arm {
+  transition: none;
 }
 
 .imm-meta {
