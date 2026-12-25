@@ -17,7 +17,8 @@ import { useApp } from '../state/store';
 import { FluidCoverCanvas } from './FluidCoverCanvas';
 import { DepthLyricsView } from './DepthLyricsView';
 import { SquigglySeekbar } from './SquigglySeekbar';
-import { Cover } from './Cover';
+import { BlurSwapText, CrossfadeCover, MorphToggleIcon } from './MotionPrimitives';
+import { VolumeSlider } from './VolumeSlider';
 import { artistNames, formatTime, QUALITY_LABEL } from '../utils/format';
 
 interface MorphRects {
@@ -254,17 +255,19 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
         <div className="imm-body">
           <section className="imm-left">
             <div ref={coverWrapRef} className={`imm-cover-wrap${app.isPlaying ? ' playing' : ''}`}>
-              <Cover url={cover} className="imm-cover" iconSize={44} />
+              <CrossfadeCover url={cover} className="imm-cover" iconSize={44} reducedMotion={app.reducedMotion} />
             </div>
 
             <div ref={lowerRef} className="imm-left-lower">
               <div className="imm-meta">
                 <div className="min0">
-                  <h1 className="imm-title ellipsis">{track.title}</h1>
-                  <p className="imm-sub ellipsis">
+                  <BlurSwapText as="h1" swapKey={track.id} className="imm-title ellipsis">
+                    {track.title}
+                  </BlurSwapText>
+                  <BlurSwapText as="p" swapKey={track.id} className="imm-sub ellipsis">
                     {artistNames(resolved)}
                     {resolved.album?.name ? ` — ${resolved.album.name}` : ''}
-                  </p>
+                  </BlurSwapText>
                 </div>
                 <div className="imm-acts">
                   <button
@@ -273,7 +276,7 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
                     aria-label={liked ? '取消喜欢' : '喜欢'}
                     onClick={() => app.toggleLike(resolved)}
                   >
-                    <Heart size={18} className={liked ? 'liked' : ''} />
+                    <Heart size={18} className={liked ? 'liked heart-pop' : ''} />
                   </button>
                   <button
                     type="button"
@@ -322,7 +325,11 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
                   aria-label={app.isPlaying ? '暂停' : '播放'}
                   onClick={app.togglePlay}
                 >
-                  {app.isPlaying ? <Pause size={30} fill="currentColor" /> : <Play size={30} fill="currentColor" />}
+                  <MorphToggleIcon
+                    active={app.isPlaying}
+                    activeIcon={<Pause size={30} fill="currentColor" />}
+                    inactiveIcon={<Play size={30} fill="currentColor" />}
+                  />
                 </button>
                 <button type="button" className="imm-ctrl" aria-label="下一首" onClick={app.next}>
                   <SkipForward size={23} fill="currentColor" />
@@ -333,7 +340,11 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
                   aria-label="循环模式"
                   onClick={app.cycleRepeatMode}
                 >
-                  {app.queue.repeatMode === 'single' ? <Repeat1 size={18} /> : <Repeat size={18} />}
+                  <MorphToggleIcon
+                    active={app.queue.repeatMode === 'single'}
+                    activeIcon={<Repeat1 size={18} />}
+                    inactiveIcon={<Repeat size={18} />}
+                  />
                 </button>
               </div>
 
@@ -344,18 +355,13 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
                   aria-label={muted ? '取消静音' : '静音'}
                   onClick={() => app.setVolume(muted ? 0.8 : 0)}
                 >
-                  {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                  <MorphToggleIcon
+                    active={muted}
+                    activeIcon={<VolumeX size={16} />}
+                    inactiveIcon={<Volume2 size={16} />}
+                  />
                 </button>
-                <input
-                  className="vol"
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={app.volume}
-                  aria-label="音量"
-                  onChange={(e) => app.setVolume(Number(e.target.value))}
-                />
+                <VolumeSlider value={app.volume} onChange={app.setVolume} tone="dark" className="imm-vol-slider" />
               </div>
             </div>
           </section>

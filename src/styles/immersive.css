@@ -334,25 +334,9 @@
   gap: 8px;
 }
 
-.imm-vol .vol {
+.imm-vol .imm-vol-slider {
   flex: 1;
-  width: auto;
-}
-
-.immersive input[type='range']::-webkit-slider-runnable-track {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-.immersive input[type='range']::-webkit-slider-thumb {
-  background: #fff;
-}
-
-.immersive input[type='range']::-moz-range-track {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-.immersive input[type='range']::-moz-range-thumb {
-  background: #fff;
+  min-width: 0;
 }
 
 /* 768 ~ 860 之间退化为单列 */

@@ -24,7 +24,7 @@ function DesktopShell() {
         </main>
       </div>
       <PlayerCapsule />
-      {app.queueOpen && <QueueDrawer />}
+      <QueueDrawer open={app.queueOpen} />
     </div>
   );
 }

@@ -55,10 +55,12 @@ export function QueueList({ queue, isPlaying, onPlay, onRemove, onReorder }: Pro
         const current = i === queue.currentIndex;
         const isDragged = drag?.from === i;
         const isTarget = drag !== null && drag.to === i && drag.from !== i;
+        const shiftUp = drag !== null && drag.from < drag.to && i > drag.from && i <= drag.to;
+        const shiftDown = drag !== null && drag.from > drag.to && i >= drag.to && i < drag.from;
         return (
           <li
             key={`${track.id}-${i}`}
-            className={`queue-row${current ? ' current' : ''}${isDragged ? ' dragged' : ''}${isTarget ? ' drop-target' : ''}`}
+            className={`queue-row${current ? ' current' : ''}${isDragged ? ' dragged' : ''}${isTarget ? ' drop-target' : ''}${shiftUp ? ' shift-up' : ''}${shiftDown ? ' shift-down' : ''}`}
           >
             <button type="button" className="queue-press" onClick={() => onPlay(i)}>
               <Cover url={track.coverUrl} className="queue-cover" iconSize={16} />

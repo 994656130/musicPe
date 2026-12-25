@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../state/store';
 import { SquigglySeekbar } from './SquigglySeekbar';
-import { Cover } from './Cover';
+import { BlurSwapText, CrossfadeCover, MorphToggleIcon } from './MotionPrimitives';
+import { VolumeSlider } from './VolumeSlider';
 import { artistNames, formatTime, QUALITY_LABEL } from '../utils/format';
 
 export function PlayerCapsule() {
@@ -50,11 +51,20 @@ export function PlayerCapsule() {
         <div className="cap-left min0">
           <button type="button" className="cap-open-hit min0" aria-label="展开播放页" onClick={openFromCapsule}>
             <div ref={coverRef} data-player-cover className="cap-cover-holder">
-              <Cover url={resolved.coverUrl ?? track.coverUrl} className="cap-cover" iconSize={16} />
+              <CrossfadeCover
+                url={resolved.coverUrl ?? track.coverUrl}
+                className="cap-cover"
+                iconSize={16}
+                reducedMotion={app.reducedMotion}
+              />
             </div>
             <div className="cap-meta min0">
-              <div className="cap-title ellipsis">{track.title}</div>
-              <div className="cap-artist ellipsis">{artistNames(resolved)}</div>
+              <BlurSwapText swapKey={track.id} className="cap-title ellipsis">
+                {track.title}
+              </BlurSwapText>
+              <BlurSwapText swapKey={track.id} className="cap-artist ellipsis">
+                {artistNames(resolved)}
+              </BlurSwapText>
             </div>
           </button>
           {needFallback && (
@@ -84,7 +94,11 @@ export function PlayerCapsule() {
               aria-label={app.isPlaying ? '暂停' : '播放'}
               onClick={app.togglePlay}
             >
-              {app.isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
+              <MorphToggleIcon
+                active={app.isPlaying}
+                activeIcon={<Pause size={20} fill="currentColor" />}
+                inactiveIcon={<Play size={20} fill="currentColor" />}
+              />
             </button>
             <button type="button" className="ctrl-btn" aria-label="下一首" onClick={app.next}>
               <SkipForward size={17} fill="currentColor" />
@@ -95,7 +109,11 @@ export function PlayerCapsule() {
               aria-label="循环模式"
               onClick={app.cycleRepeatMode}
             >
-              {app.queue.repeatMode === 'single' ? <Repeat1 size={15} /> : <Repeat size={15} />}
+              <MorphToggleIcon
+                active={app.queue.repeatMode === 'single'}
+                activeIcon={<Repeat1 size={15} />}
+                inactiveIcon={<Repeat size={15} />}
+              />
             </button>
           </div>
           <div className="cap-progress">
@@ -121,18 +139,13 @@ export function PlayerCapsule() {
             aria-label={muted ? '取消静音' : '静音'}
             onClick={() => app.setVolume(muted ? 0.8 : 0)}
           >
-            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            <MorphToggleIcon
+              active={muted}
+              activeIcon={<VolumeX size={16} />}
+              inactiveIcon={<Volume2 size={16} />}
+            />
           </button>
-          <input
-            className="vol"
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={app.volume}
-            aria-label="音量"
-            onChange={(e) => app.setVolume(Number(e.target.value))}
-          />
+          <VolumeSlider value={app.volume} onChange={app.setVolume} tone="light" className="cap-vol" />
           <button
             type="button"
             className="icon-btn sm"
