@@ -10,14 +10,19 @@ interface Props {
   onSeek: (ms: number) => void;
 }
 
-function sweepGradient(line: LyricLine, timeMs: number): string {
-  const words = line.words;
-  const start = words[0].startMs;
-  const last = words[words.length - 1];
-  const span = Math.max(1, last.startMs + last.durationMs - start);
-  const p = Math.max(0, Math.min(1, (timeMs - start) / span));
-  const cut = (p * 100).toFixed(2);
-  return `linear-gradient(90deg, #ffffff 0%, #ffffff ${cut}%, rgba(255,255,255,0.36) ${cut}%, rgba(255,255,255,0.36) 100%)`;
+function renderWords(line: LyricLine, timeMs: number) {
+  return line.words.map((w, idx) => {
+    const sung = timeMs >= w.startMs;
+    const activeWord = timeMs >= w.startMs && timeMs < w.startMs + Math.max(120, w.durationMs);
+    return (
+      <span
+        key={`${idx}-${w.startMs}`}
+        className={`lyric-word${sung ? ' sung' : ''}${activeWord ? ' now' : ''}`}
+      >
+        {w.text}
+      </span>
+    );
+  });
 }
 
 export function DepthLyricsView({ lyric, loading, currentTimeMs, showTranslation, reducedMotion, onSeek }: Props) {
@@ -37,7 +42,7 @@ export function DepthLyricsView({ lyric, loading, currentTimeMs, showTranslation
     return idx;
   }, [lines, currentTimeMs]);
 
-  // 自动把当前行滚到 38% 高度；手动滚动后暂缓 3 秒
+  // 自动把当前行保持在 38% 黄金区；手动滚动后暂缓 3 秒
   useEffect(() => {
     if (current < 0) return;
     if (performance.now() < suppressRef.current) return;
@@ -45,7 +50,7 @@ export function DepthLyricsView({ lyric, loading, currentTimeMs, showTranslation
     const el = lineRefs.current[current];
     if (!container || !el) return;
     const top = el.offsetTop - container.clientHeight * 0.38 + el.offsetHeight / 2;
-    programmaticRef.current = performance.now() + 520;
+    programmaticRef.current = performance.now() + 560;
     container.scrollTo({ top: Math.max(0, top), behavior: reducedMotion ? 'auto' : 'smooth' });
   }, [current, reducedMotion]);
 
@@ -67,12 +72,14 @@ export function DepthLyricsView({ lyric, loading, currentTimeMs, showTranslation
         {lines.map((line, i) => {
           const active = i === current;
           const dist = Math.abs(i - current);
-          const blur = active ? 0 : Math.min(2.2, 0.6 + dist * 0.36);
+          const blur = active ? 0 : Math.min(2.3, 0.55 + dist * 0.38);
+          const delay = reducedMotion ? 0 : Math.min(dist * 26, 150);
           const style: CSSProperties = {
-            opacity: active ? 1 : Math.max(0.16, 1 - dist * 0.15),
+            opacity: active ? 1 : Math.max(0.18, 0.58 - dist * 0.09),
             filter: blur ? `blur(${blur.toFixed(2)}px)` : undefined,
+            transitionDelay: `${delay}ms`,
           };
-          const sweep = active && line.words.length > 0 && lyric?.hasWordTiming;
+          const useWords = active && line.words.length > 0 && Boolean(lyric?.hasWordTiming);
           return (
             <div
               key={`${i}-${line.startMs}`}
@@ -83,11 +90,8 @@ export function DepthLyricsView({ lyric, loading, currentTimeMs, showTranslation
               style={style}
               onClick={() => onSeek(line.startMs)}
             >
-              <span
-                className={`lyric-text${sweep ? ' sweep' : ''}`}
-                style={sweep ? { backgroundImage: sweepGradient(line, currentTimeMs) } : undefined}
-              >
-                {line.text || '···'}
+              <span className="lyric-text">
+                {useWords ? renderWords(line, currentTimeMs) : line.text || '···'}
               </span>
               {showTranslation && line.translation && <span className="lyric-trans">{line.translation}</span>}
             </div>

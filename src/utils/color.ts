@@ -1,12 +1,14 @@
+import { getCoverProxyUrl } from '../services/tauri';
+
 const PALETTES: string[][] = [
-  ['#1e3a8a', '#2563eb', '#0ea5e9', '#1e1b4b'],
-  ['#5a4641', '#9e7e74', '#8f7671', '#c2a38b'],
-  ['#3b1d5e', '#6d28d9', '#a855f7', '#1e1b4b'],
-  ['#0f766e', '#0d9488', '#22d3ee', '#134e4a'],
-  ['#7c2d12', '#c2410c', '#f59e0b', '#431407'],
+  ['#24354f', '#36557d', '#547aa8', '#152033'],
+  ['#5a4641', '#8b6f66', '#a88f84', '#382a26'],
+  ['#372c4e', '#584478', '#7d65a3', '#1f182e'],
+  ['#1d4547', '#2f6b6e', '#4f9294', '#122c2e'],
+  ['#5c3a2b', '#8d5b42', '#b68162', '#331f17'],
 ];
 
-export const WARM_PALETTE = ['#5a4641', '#9e7e74', '#8f7671', '#c9a99a'];
+export const WARM_PALETTE = ['#53433f', '#896f66', '#a68d82', '#372a27'];
 
 export function fallbackPalette(seed: string): string[] {
   let h = 0;
@@ -21,13 +23,14 @@ export function withAlpha(hex: string, alpha: number): string {
 
 const cache = new Map<string, string[]>();
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+export async function loadCorsCover(url: string): Promise<HTMLImageElement> {
+  const src = await getCoverProxyUrl(url);
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('image'));
-    img.src = url;
+    img.src = src;
   });
 }
 
@@ -36,7 +39,7 @@ export async function extractPalette(url: string | null | undefined, fallback: s
   const hit = cache.get(url);
   if (hit) return hit;
   try {
-    const img = await loadImage(url);
+    const img = await loadCorsCover(url);
     const canvas = document.createElement('canvas');
     canvas.width = 32;
     canvas.height = 32;

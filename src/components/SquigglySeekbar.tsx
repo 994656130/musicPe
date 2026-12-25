@@ -17,10 +17,10 @@ interface Props {
   className?: string;
 }
 
-const HEIGHT = 26;
+const HEIGHT = 22;
 const MID = HEIGHT / 2;
-const AMP = 4.4;
-const WAVELENGTH = 26;
+const AMP = 2.35;
+const WAVELENGTH = 25;
 const RAMP = 10;
 
 export function SquigglySeekbar({
@@ -34,7 +34,9 @@ export function SquigglySeekbar({
   const wrapRef = useRef<HTMLDivElement>(null);
   const playedRef = useRef<SVGPathElement>(null);
   const restRef = useRef<SVGPathElement>(null);
+  const dotRef = useRef<SVGCircleElement>(null);
   const [width, setWidth] = useState(0);
+  const [dragging, setDragging] = useState(false);
 
   const progressRef = useRef(progressMs);
   progressRef.current = progressMs;
@@ -58,7 +60,8 @@ export function SquigglySeekbar({
     if (!width) return;
     const played = playedRef.current;
     const rest = restRef.current;
-    if (!played || !rest) return;
+    const dot = dotRef.current;
+    if (!played || !rest || !dot) return;
 
     const dur = durationRef.current;
     const drag = dragRef.current;
@@ -66,16 +69,17 @@ export function SquigglySeekbar({
     const xEnd = Math.max(0, Math.min(width, ratio * width));
 
     rest.setAttribute('d', `M ${xEnd.toFixed(1)} ${MID} L ${width} ${MID}`);
+    dot.setAttribute('cx', xEnd.toFixed(1));
 
     const a = AMP * ampRef.current;
-    if (a < 0.05 || xEnd < 3) {
+    if (a < 0.05 || xEnd < 4) {
       played.setAttribute('d', `M 0 ${MID} L ${xEnd.toFixed(1)} ${MID}`);
       return;
     }
     const phase = phaseRef.current;
     const points: string[] = [`M 0 ${MID}`];
     for (let x = 2; x <= xEnd; x += 2) {
-      const env = Math.max(0, Math.min(1, x / RAMP, (xEnd - x) / RAMP + 0.2));
+      const env = Math.max(0, Math.min(1, x / RAMP, (xEnd - x) / RAMP + 0.15));
       const y = MID + Math.sin((x / WAVELENGTH) * Math.PI * 2 + phase) * a * env;
       points.push(`L ${x.toFixed(0)} ${y.toFixed(2)}`);
     }
@@ -83,7 +87,7 @@ export function SquigglySeekbar({
     played.setAttribute('d', points.join(' '));
   }, [width]);
 
-  // 波浪相位与幅度推进（暂停时收敛为直线后停帧）
+  // 播放时柔和推进相位，暂停时弹性阻尼收敛为直线
   useEffect(() => {
     const running = playing && !reducedMotion;
     let raf = 0;
@@ -93,9 +97,9 @@ export function SquigglySeekbar({
       last = now;
       const target = running ? 1 : 0;
       const diff = target - ampRef.current;
-      ampRef.current += diff * Math.min(1, dt * 9);
+      ampRef.current += diff * Math.min(1, dt * 8.5);
       if (Math.abs(target - ampRef.current) < 0.01) ampRef.current = target;
-      if (running) phaseRef.current += dt * 3.4;
+      if (running) phaseRef.current += dt * 3.0;
       draw();
       if (target === 0 && ampRef.current === 0) return;
       raf = requestAnimationFrame(tick);
@@ -120,6 +124,7 @@ export function SquigglySeekbar({
     e.currentTarget.setPointerCapture(e.pointerId);
     const r = ratioAt(e.clientX);
     dragRef.current = r;
+    setDragging(true);
     draw();
   };
 
@@ -133,6 +138,7 @@ export function SquigglySeekbar({
     const r = dragRef.current;
     if (r === null) return;
     dragRef.current = null;
+    setDragging(false);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     const dur = durationRef.current;
     if (dur > 0) onSeek(Math.round(r * dur));
@@ -157,7 +163,7 @@ export function SquigglySeekbar({
   return (
     <div
       ref={wrapRef}
-      className={`seekbar ${className}`}
+      className={`seekbar${dragging ? ' dragging' : ''} ${className}`}
       style={style}
       role="slider"
       tabIndex={0}
@@ -174,6 +180,7 @@ export function SquigglySeekbar({
       <svg width="100%" height={HEIGHT} viewBox={`0 0 ${Math.max(1, width)} ${HEIGHT}`} aria-hidden="true">
         <path ref={restRef} className="seek-rest" />
         <path ref={playedRef} className="seek-played" />
+        <circle ref={dotRef} className="seek-dot" cx="0" cy={MID} r="3.6" />
       </svg>
     </div>
   );

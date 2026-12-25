@@ -299,6 +299,11 @@ pub fn sync_media_metadata(
 }
 
 #[tauri::command]
+pub fn get_cover_proxy_url(state: State<'_, AppState>, url: String) -> String {
+    state.proxy.cover_url(&url)
+}
+
+#[tauri::command]
 pub fn window_minimize(window: Window) -> AppResult<()> {
     Ok(window.minimize()?)
 }

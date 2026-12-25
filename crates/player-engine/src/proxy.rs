@@ -11,7 +11,10 @@ use axum::{
     extract::{Path as RoutePath, Query, Request, State},
     http::{
         HeaderValue, StatusCode,
-        header::{ACCEPT_RANGES, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, RANGE},
+        header::{
+            ACCEPT_RANGES, ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_LENGTH,
+            CONTENT_RANGE, CONTENT_TYPE, RANGE,
+        },
     },
     response::{IntoResponse, Response},
     routing::get,
@@ -62,6 +65,7 @@ impl StreamProxy {
         inner.evict(inner.limit()?).await?;
         let router = Router::new()
             .route("/stream/{key}", get(stream))
+            .route("/cover", get(cover))
             .with_state(inner.clone());
         let server = tokio::spawn(async move {
             if let Err(error) = axum::serve(listener, router).await {
@@ -85,6 +89,15 @@ impl StreamProxy {
         );
         self.inner.streams.write().insert(key, info);
         url
+    }
+
+    pub fn cover_url(&self, upstream_url: &str) -> String {
+        format!(
+            "http://127.0.0.1:{}/cover?token={}&url={}",
+            self.port,
+            self.inner.token,
+            utf8_percent_encode(upstream_url, NON_ALPHANUMERIC)
+        )
     }
 
     pub async fn trim_cache(&self) -> Result<()> {
@@ -273,4 +286,66 @@ fn cache_stream(
         }
         if let Some(chunk) = last { yield chunk; }
     }
+}
+
+fn allowed_cover_host(host: &str) -> bool {
+    let host = host.to_ascii_lowercase();
+    [
+        "music.126.net",
+        "126.net",
+        "gtimg.cn",
+        "qpic.cn",
+        "y.qq.com",
+        "qq.com",
+    ]
+    .iter()
+    .any(|suffix| host == *suffix || host.ends_with(&format!(".{suffix}")))
+}
+
+async fn cover(
+    State(inner): State<Arc<Inner>>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Result<Response> {
+    if query.get("token") != Some(&inner.token) {
+        return Ok(StatusCode::FORBIDDEN.into_response());
+    }
+    let Some(raw) = query.get("url") else {
+        return Ok(StatusCode::BAD_REQUEST.into_response());
+    };
+    let Ok(parsed) = reqwest::Url::parse(raw) else {
+        return Ok(StatusCode::BAD_REQUEST.into_response());
+    };
+    if !matches!(parsed.scheme(), "https" | "http")
+        || !parsed.host_str().is_some_and(allowed_cover_host)
+    {
+        return Ok(StatusCode::FORBIDDEN.into_response());
+    }
+    let upstream = inner
+        .client
+        .get(parsed)
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        )
+        .send()
+        .await?;
+    if !upstream.status().is_success() {
+        return Ok(StatusCode::BAD_GATEWAY.into_response());
+    }
+    let content_type = upstream
+        .headers()
+        .get(CONTENT_TYPE)
+        .cloned()
+        .unwrap_or_else(|| HeaderValue::from_static("image/jpeg"));
+    let bytes = upstream.bytes().await?;
+    let mut response = Response::new(Body::from(bytes));
+    response.headers_mut().insert(CONTENT_TYPE, content_type);
+    response
+        .headers_mut()
+        .insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    response.headers_mut().insert(
+        CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=86400"),
+    );
+    Ok(response)
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePalette } from '../hooks/usePalette';
-import { fallbackPalette, withAlpha } from '../utils/color';
+import { fallbackPalette, loadCorsCover, withAlpha } from '../utils/color';
 
 interface Props {
   coverUrl: string | null | undefined;
@@ -8,11 +8,12 @@ interface Props {
   reducedMotion: boolean;
 }
 
-const SIZE = 128;
+const SIZE = 160;
 
 export function FluidCoverCanvas({ coverUrl, seed, reducedMotion }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const timeRef = useRef(0);
 
   const fallback = useMemo(() => fallbackPalette(seed), [seed]);
@@ -24,35 +25,77 @@ export function FluidCoverCanvas({ coverUrl, seed, reducedMotion }: Props) {
     if (!canvas) return;
     const ctx = ctxRef.current ?? (ctxRef.current = canvas.getContext('2d'));
     if (!ctx) return;
-    const cols = colorsRef.current;
 
+    const cols = colorsRef.current;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = cols[0];
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = cols[3] ?? cols[0];
     ctx.fillRect(0, 0, SIZE, SIZE);
 
-    ctx.globalCompositeOperation = 'screen';
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      // 多层真实专辑封面慢速旋转漂移叠加，呈现油画般自然晕染
+      const layers = [
+        { scale: 1.55, speed: 0.055, ox: 0.14, oy: 0.12, alpha: 0.88, dir: 1 },
+        { scale: 1.85, speed: -0.042, ox: -0.18, oy: 0.15, alpha: 0.52, dir: -1 },
+        { scale: 1.4, speed: 0.032, ox: 0.1, oy: -0.16, alpha: 0.44, dir: 1 },
+      ];
+      for (let i = 0; i < layers.length; i++) {
+        const l = layers[i];
+        ctx.save();
+        const dx = SIZE * (0.5 + l.ox * Math.sin(t * 0.18 + i * 2.1));
+        const dy = SIZE * (0.5 + l.oy * Math.cos(t * 0.15 + i * 1.7));
+        ctx.translate(dx, dy);
+        ctx.rotate(t * l.speed + i * 1.1 * l.dir);
+        ctx.globalAlpha = l.alpha;
+        const dim = SIZE * l.scale;
+        ctx.drawImage(img, -dim / 2, -dim / 2, dim, dim);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    // 无封面图时以低饱和主色调柔光兜底
     for (let i = 0; i < 4; i++) {
-      const phase = i * 1.7 + 0.6;
-      const speed = 0.09 + i * 0.012;
-      const cx = SIZE * (0.5 + 0.34 * Math.sin(t * speed + phase));
-      const cy = SIZE * (0.5 + 0.32 * Math.cos(t * (speed - 0.02) + phase * 1.31));
-      const r = SIZE * (0.44 + 0.07 * Math.sin(t * 0.13 + i * 1.9));
+      const phase = i * 1.65 + 0.5;
+      const speed = 0.09 + i * 0.015;
+      const cx = SIZE * (0.5 + 0.32 * Math.sin(t * speed + phase));
+      const cy = SIZE * (0.5 + 0.3 * Math.cos(t * (speed - 0.02) + phase * 1.3));
+      const r = SIZE * (0.48 + 0.08 * Math.sin(t * 0.12 + i * 1.8));
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      grad.addColorStop(0, withAlpha(cols[i], 0.86));
-      grad.addColorStop(0.55, withAlpha(cols[i], 0.35));
-      grad.addColorStop(1, withAlpha(cols[i], 0));
+      grad.addColorStop(0, withAlpha(cols[i % cols.length], 0.72));
+      grad.addColorStop(0.6, withAlpha(cols[i % cols.length], 0.24));
+      grad.addColorStop(1, withAlpha(cols[i % cols.length], 0));
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, SIZE, SIZE);
     }
-    ctx.globalCompositeOperation = 'source-over';
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    imgRef.current = null;
+    if (coverUrl) {
+      loadCorsCover(coverUrl).then(
+        (img) => {
+          if (!alive) return;
+          imgRef.current = img;
+          drawFrame(timeRef.current);
+        },
+        () => {},
+      );
+    }
+    return () => {
+      alive = false;
+    };
+  }, [coverUrl, drawFrame]);
 
   useEffect(() => {
     colorsRef.current = colors;
     drawFrame(timeRef.current);
   }, [colors, drawFrame]);
 
-  // 约 30fps 漂移；减弱动效时静态渲染一帧
+  // 约 30fps 慢速漂移；减弱动效时静态渲染一帧
   useEffect(() => {
     if (reducedMotion) {
       drawFrame(timeRef.current);

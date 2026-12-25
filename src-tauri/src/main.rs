@@ -175,6 +175,7 @@ fn main() -> ExitCode {
             commands::export_backup,
             commands::import_backup,
             commands::sync_media_metadata,
+            commands::get_cover_proxy_url,
             commands::window_minimize,
             commands::window_toggle_maximize,
             commands::window_close,

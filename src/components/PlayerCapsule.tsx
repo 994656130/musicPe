@@ -1,3 +1,4 @@
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
   ListMusic,
   Maximize2,
@@ -25,8 +26,13 @@ export function PlayerCapsule() {
   const needFallback = Boolean(app.payload?.fallbackMatch) || !track.playable;
   const muted = app.volume <= 0.001;
 
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+  };
+
   return (
-    <div className="capsule glass" role="region" aria-label="播放控制">
+    <div className="capsule glass" role="region" aria-label="播放控制" onPointerMove={onPointerMove}>
       <div className="cap-left min0">
         <button type="button" className="cap-cover-btn" aria-label="展开播放页" onClick={() => app.setImmersive(true)}>
           <Cover url={resolved.coverUrl ?? track.coverUrl} className="cap-cover" iconSize={16} />
@@ -62,7 +68,7 @@ export function PlayerCapsule() {
             aria-label={app.isPlaying ? '暂停' : '播放'}
             onClick={app.togglePlay}
           >
-            {app.isPlaying ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
+            {app.isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
           </button>
           <button type="button" className="ctrl-btn" aria-label="下一首" onClick={app.next}>
             <SkipForward size={17} fill="currentColor" />

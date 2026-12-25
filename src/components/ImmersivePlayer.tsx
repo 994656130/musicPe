@@ -20,7 +20,7 @@ import { SquigglySeekbar } from './SquigglySeekbar';
 import { Cover } from './Cover';
 import { artistNames, formatTime, QUALITY_LABEL } from '../utils/format';
 
-export function ImmersivePlayer() {
+export function ImmersivePlayer({ open }: { open: boolean }) {
   const app = useApp();
   const [showTranslation, setShowTranslation] = useState(true);
   const track = app.currentTrack;
@@ -33,8 +33,8 @@ export function ImmersivePlayer() {
   const restMs = Math.max(0, app.durationMs - app.currentTimeMs);
 
   return (
-    <div className="immersive">
-      <FluidCoverCanvas coverUrl={cover} seed={track.id} reducedMotion={app.reducedMotion} />
+    <div className={`immersive${open ? ' open' : ''}`} aria-hidden={!open}>
+      <FluidCoverCanvas coverUrl={cover} seed={track.id} reducedMotion={app.reducedMotion || !open} />
 
       <div className="imm-inner">
         <header className="imm-top" data-tauri-drag-region>
@@ -118,7 +118,7 @@ export function ImmersivePlayer() {
                 aria-label={app.isPlaying ? '暂停' : '播放'}
                 onClick={app.togglePlay}
               >
-                {app.isPlaying ? <Pause size={26} fill="currentColor" /> : <Play size={26} fill="currentColor" />}
+                {app.isPlaying ? <Pause size={30} fill="currentColor" /> : <Play size={30} fill="currentColor" />}
               </button>
               <button type="button" className="imm-ctrl" aria-label="下一首" onClick={app.next}>
                 <SkipForward size={24} fill="currentColor" />

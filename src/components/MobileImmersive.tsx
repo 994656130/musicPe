@@ -22,7 +22,7 @@ import { artistNames, formatTime } from '../utils/format';
 
 type SubView = 'cover' | 'lyrics' | 'queue';
 
-export function MobileImmersive() {
+export function MobileImmersive({ open }: { open: boolean }) {
   const app = useApp();
   const [sub, setSub] = useState<SubView>('cover');
   const [showTranslation, setShowTranslation] = useState(true);
@@ -39,7 +39,7 @@ export function MobileImmersive() {
     <SquigglySeekbar
       progressMs={app.currentTimeMs}
       durationMs={app.durationMs}
-      playing={app.isPlaying}
+      playing={app.isPlaying && open}
       reducedMotion={app.reducedMotion}
       onSeek={app.seekTo}
     />
@@ -52,13 +52,13 @@ export function MobileImmersive() {
       aria-label={app.isPlaying ? '暂停' : '播放'}
       onClick={app.togglePlay}
     >
-      {app.isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
+      {app.isPlaying ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" />}
     </button>
   );
 
   return (
-    <div className="m-imm">
-      <FluidCoverCanvas coverUrl={cover} seed={track.id} reducedMotion={app.reducedMotion} />
+    <div className={`m-imm${open ? ' open' : ''}`} aria-hidden={!open}>
+      <FluidCoverCanvas coverUrl={cover} seed={track.id} reducedMotion={app.reducedMotion || !open} />
 
       <header className="m-imm-top">
         <button type="button" className="m-imm-btn" aria-label="收起" onClick={() => app.setImmersive(false)}>

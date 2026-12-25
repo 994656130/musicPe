@@ -20,8 +20,10 @@ function DesktopHome() {
   const [page, setPage] = useState(0);
 
   const daily = app.feed?.dailyTracks ?? [];
-  const palette = usePalette(daily[0]?.coverUrl ?? null, WARM_PALETTE);
   const listeners = app.feed?.everyoneListening ?? [];
+  const heroTracks = daily.length > 0 ? daily : listeners;
+  const heroTitle = daily.length > 0 ? '每日推荐' : '今日精选';
+  const palette = usePalette(heroTracks[0]?.coverUrl ?? null, WARM_PALETTE);
   const playlists = app.feed?.recommendedPlaylists ?? [];
   const pageCount = Math.max(1, Math.ceil(listeners.length / 6));
   const pageIndex = Math.min(page, pageCount - 1);
@@ -36,7 +38,7 @@ function DesktopHome() {
   } as CSSProperties;
 
   const playDaily = () => {
-    if (daily.length) app.playTrack(daily[0], daily);
+    if (heroTracks.length) app.playTrack(heroTracks[0], heroTracks);
   };
 
   if (!app.feed) {
@@ -68,14 +70,14 @@ function DesktopHome() {
         </button>
       </div>
 
-      {daily.length > 0 && (
+      {heroTracks.length > 0 && (
         <section className="hero" style={heroStyle}>
           <div className="hero-left min0">
             <div className="hero-title-row">
-              <h2>每日推荐</h2>
+              <h2>{heroTitle}</h2>
               <span className="date-pill">{formatDateLabel()}</span>
             </div>
-            <p className="hero-artists ellipsis">{heroArtists(daily)}</p>
+            <p className="hero-artists ellipsis">{heroArtists(heroTracks)}</p>
             <button type="button" className="hero-play" onClick={playDaily}>
               <Play size={12} fill="currentColor" />
               播放
@@ -84,9 +86,8 @@ function DesktopHome() {
           <div className="hero-art" aria-hidden="true">
             <div className="hero-vinyl" />
             <div className="hero-covers">
-              {daily[2] && <Cover url={daily[2].coverUrl} className="hero-cover c3" iconSize={20} />}
-              {daily[1] && <Cover url={daily[1].coverUrl} className="hero-cover c2" iconSize={20} />}
-              {daily[0] && <Cover url={daily[0].coverUrl} className="hero-cover c1" iconSize={20} />}
+              {heroTracks[1] && <Cover url={heroTracks[1].coverUrl} className="hero-cover c2" iconSize={20} />}
+              {heroTracks[0] && <Cover url={heroTracks[0].coverUrl} className="hero-cover c1" iconSize={20} />}
             </div>
           </div>
         </section>

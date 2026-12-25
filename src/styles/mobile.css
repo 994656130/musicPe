@@ -406,7 +406,30 @@
   overflow: hidden;
   color: #fff;
   --seek-played: #ffffff;
-  --seek-rest: rgba(255, 255, 255, 0.3);
+  --seek-rest: rgba(255, 255, 255, 0.28);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(34px) scale(0.985);
+  transition:
+    opacity 0.36s var(--ease),
+    transform 0.5s var(--ease-spring),
+    visibility 0s linear 0.4s;
+}
+
+.m-imm.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity 0.36s var(--ease),
+    transform 0.5s var(--ease-spring),
+    visibility 0s linear 0s;
+}
+
+.m-imm .lyric-text {
+  font-size: 22px;
 }
 
 .m-imm-top {
@@ -584,10 +607,10 @@
 }
 
 .m-play.main {
-  width: 62px;
-  height: 62px;
-  background: #fff;
-  color: #111827;
+  width: 56px;
+  height: 56px;
+  background: transparent;
+  color: #fff;
 }
 
 .m-lyrics-view {

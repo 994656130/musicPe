@@ -67,6 +67,17 @@ export interface MediaMetadataInput {
 export const syncMediaMetadata = (meta: MediaMetadataInput) =>
   isTauri() ? invoke<void>('sync_media_metadata', { ...meta }) : Promise.resolve();
 
+const coverProxyCache = new Map<string, string>();
+export const getCoverProxyUrl = async (url: string): Promise<string> => {
+  if (!isTauri() || !url.startsWith('http')) return url;
+  const cached = coverProxyCache.get(url);
+  if (cached) return cached;
+  const resolved = await invoke<string>('get_cover_proxy_url', { url });
+  if (coverProxyCache.size > 160) coverProxyCache.clear();
+  coverProxyCache.set(url, resolved);
+  return resolved;
+};
+
 export const windowMinimize = () => invoke<void>('window_minimize');
 export const windowToggleMaximize = () => invoke<void>('window_toggle_maximize');
 export const windowClose = () => invoke<void>('window_close');

@@ -70,6 +70,15 @@ export function Sidebar() {
       </div>
 
       <nav className="side-nav">
+        {NAV.some((item) => item.kind === app.page.kind) && (
+          <div
+            className="nav-indicator"
+            style={{
+              transform: `translateY(${NAV.findIndex((item) => item.kind === app.page.kind) * 38}px)`,
+            }}
+            aria-hidden="true"
+          />
+        )}
         {NAV.map(({ kind, label, Icon }) => (
           <button
             key={kind}
@@ -77,7 +86,7 @@ export function Sidebar() {
             className={`nav-item${app.page.kind === kind ? ' on' : ''}`}
             onClick={() => app.navigate({ kind })}
           >
-            <Icon size={17} strokeWidth={1.9} />
+            <Icon size={17} strokeWidth={1.85} />
             <span>{label}</span>
           </button>
         ))}

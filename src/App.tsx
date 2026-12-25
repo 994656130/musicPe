@@ -36,7 +36,8 @@ function Root() {
   return (
     <div className="app-root" data-reduced-motion={app.reducedMotion}>
       {isMobile ? <MobileShell /> : <DesktopShell />}
-      {app.immersive && app.currentTrack && (isMobile ? <MobileImmersive /> : <ImmersivePlayer />)}
+      {app.currentTrack &&
+        (isMobile ? <MobileImmersive open={app.immersive} /> : <ImmersivePlayer open={app.immersive} />)}
       <AccountDialog />
       <FallbackDialog />
       <SettingsDialog />
