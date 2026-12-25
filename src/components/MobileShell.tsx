@@ -17,6 +17,14 @@ const NAV: { kind: PageKind; label: string; Icon: IconComponent }[] = [
 export function MobileShell() {
   const app = useApp();
   const pageKey = `${app.page.kind}:${app.page.rawId ?? ''}`;
+  const activeIdx =
+    app.page.kind === 'home' || app.page.kind === 'charts'
+      ? 0
+      : app.page.kind === 'search'
+        ? 1
+        : app.page.kind === 'my' || app.page.kind === 'recent' || app.page.kind === 'cache'
+          ? 2
+          : -1;
 
   useEffect(() => {
     void api.nativeSetStatusBarStyle(app.immersive);
@@ -34,8 +42,16 @@ export function MobileShell() {
       <div className="m-dock-stack">
         {app.currentTrack && <MiniPlayer />}
         <nav className="m-tabbar" aria-label="主导航">
-          {NAV.map(({ kind, label, Icon }) => {
-            const active = app.page.kind === kind;
+          <span
+            className="m-tab-thumb"
+            aria-hidden="true"
+            style={{
+              opacity: activeIdx >= 0 ? 1 : 0,
+              transform: `translate3d(${Math.max(0, activeIdx) * 100}%, 0, 0)`,
+            }}
+          />
+          {NAV.map(({ kind, label, Icon }, idx) => {
+            const active = activeIdx === idx;
             return (
               <button
                 key={kind}
@@ -44,7 +60,7 @@ export function MobileShell() {
                 aria-current={active ? 'page' : undefined}
                 onClick={() => app.navigate({ kind })}
               >
-                <Icon size={20} strokeWidth={active ? 2.2 : 1.85} />
+                <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
                 <span className="m-tab-label">{label}</span>
               </button>
             );
@@ -92,10 +108,14 @@ function MiniPlayer() {
           aria-label={app.isPlaying ? '暂停' : '播放'}
           onClick={app.togglePlay}
         >
-          {app.isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+          {app.isPlaying ? (
+            <Pause size={16} fill="currentColor" />
+          ) : (
+            <Play size={16} fill="currentColor" className="m-mini-play-glyph" />
+          )}
         </button>
         <button type="button" className="m-mini-btn" aria-label="下一首" onClick={app.next}>
-          <SkipForward size={17} fill="currentColor" />
+          <SkipForward size={16} fill="currentColor" />
         </button>
       </div>
       <div className="m-mini-progress" aria-hidden="true">
