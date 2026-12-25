@@ -92,6 +92,15 @@ export function SettingsDialog() {
         />
       </label>
 
+      <label className="set-row set-switch">
+        <span>关闭时最小化到托盘</span>
+        <input
+          type="checkbox"
+          checked={app.settings.minimizeToTray}
+          onChange={(e) => app.patchSettings({ minimizeToTray: e.target.checked })}
+        />
+      </label>
+
       <div className="set-backup">
         <button type="button" className="pill-btn ghost" disabled={busy} onClick={doExport}>
           <Download size={14} />

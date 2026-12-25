@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, isTauri } from '@tauri-apps/api/core';
 import type {
   AudioQuality, AuthAccount, CacheStats, FallbackMatch, HomeFeed, LyricDocument,
   Platform, PlaybackPayload, Playlist, QrLoginSession, QrLoginStatus, QueueState,
@@ -53,6 +53,19 @@ export const clearCache = () => invoke<void>('clear_cache');
 export const exportBackup = (includeCookies = false) => invoke<string>('export_backup', { includeCookies });
 export const importBackup = (json: string, includeCookies = false) =>
   invoke<void>('import_backup', { json, includeCookies });
+
+export interface MediaMetadataInput {
+  title: string | null;
+  artist: string | null;
+  album: string | null;
+  coverUrl: string | null;
+  durationMs: number;
+  isPlaying: boolean;
+  positionMs: number;
+}
+
+export const syncMediaMetadata = (meta: MediaMetadataInput) =>
+  isTauri() ? invoke<void>('sync_media_metadata', { ...meta }) : Promise.resolve();
 
 export const windowMinimize = () => invoke<void>('window_minimize');
 export const windowToggleMaximize = () => invoke<void>('window_toggle_maximize');

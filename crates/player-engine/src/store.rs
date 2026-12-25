@@ -7,6 +7,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::{EngineError, QueueState, Result};
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -14,6 +18,8 @@ pub struct Settings {
     pub cache_limit_mb: u32,
     pub volume: f32,
     pub reduced_motion: bool,
+    #[serde(default = "default_true")]
+    pub minimize_to_tray: bool,
 }
 
 impl Default for Settings {
@@ -23,6 +29,7 @@ impl Default for Settings {
             cache_limit_mb: 1024,
             volume: 0.8,
             reduced_motion: false,
+            minimize_to_tray: true,
         }
     }
 }

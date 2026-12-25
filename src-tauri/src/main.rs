@@ -2,8 +2,11 @@
 
 mod commands;
 mod playback;
+mod smtc;
 #[cfg(test)]
 mod tests;
+#[cfg(desktop)]
+mod tray;
 
 use std::{path::Path, process::ExitCode};
 
@@ -118,10 +121,24 @@ impl AppState {
 }
 
 fn main() -> ExitCode {
-    let result = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = builder.plugin(
+        tauri_plugin_global_shortcut::Builder::new()
+            .with_handler(on_global_shortcut)
+            .build(),
+    );
+    let result = builder
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             app.manage(tauri::async_runtime::block_on(AppState::open(&dir))?);
+            app.manage(smtc::MediaBridge::new(app.handle()));
+            #[cfg(desktop)]
+            {
+                tray::setup(app)?;
+                register_close_behaviour(app)?;
+                register_media_shortcuts(app.handle());
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -157,6 +174,7 @@ fn main() -> ExitCode {
             commands::clear_cache,
             commands::export_backup,
             commands::import_backup,
+            commands::sync_media_metadata,
             commands::window_minimize,
             commands::window_toggle_maximize,
             commands::window_close,
@@ -169,4 +187,65 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// 关闭窗口时按设置隐藏到托盘或直接退出
+#[cfg(desktop)]
+fn register_close_behaviour(app: &tauri::App) -> tauri::Result<()> {
+    let Some(window) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    let handle = app.handle().clone();
+    window.on_window_event(move |event| {
+        let tauri::WindowEvent::CloseRequested { api, .. } = event else {
+            return;
+        };
+        let minimize = handle
+            .state::<AppState>()
+            .store
+            .settings()
+            .map(|s| s.minimize_to_tray)
+            .unwrap_or(true);
+        if !minimize {
+            return;
+        }
+        api.prevent_close();
+        if let Some(window) = handle.get_webview_window("main") {
+            let _ = window.hide();
+        }
+    });
+    Ok(())
+}
+
+#[cfg(desktop)]
+fn register_media_shortcuts(app: &tauri::AppHandle) {
+    use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut};
+    for code in [
+        Code::MediaPlayPause,
+        Code::MediaTrackPrevious,
+        Code::MediaTrackNext,
+    ] {
+        // 热键被其他程序占用时静默跳过，不影响启动
+        let _ = app.global_shortcut().register(Shortcut::new(None, code));
+    }
+}
+
+#[cfg(desktop)]
+fn on_global_shortcut(
+    app: &tauri::AppHandle,
+    shortcut: &tauri_plugin_global_shortcut::Shortcut,
+    event: tauri_plugin_global_shortcut::ShortcutEvent,
+) {
+    use tauri::Emitter;
+    use tauri_plugin_global_shortcut::{Code, ShortcutState};
+    if event.state != ShortcutState::Pressed {
+        return;
+    }
+    let action = match shortcut.key {
+        Code::MediaPlayPause => "toggle",
+        Code::MediaTrackPrevious => "prev",
+        Code::MediaTrackNext => "next",
+        _ => return,
+    };
+    let _ = app.emit("media:control", action);
 }

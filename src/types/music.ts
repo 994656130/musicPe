@@ -127,6 +127,7 @@ export interface Settings {
   cacheLimitMb: number;
   volume: number;
   reducedMotion: boolean;
+  minimizeToTray: boolean;
 }
 
 export interface CacheStats {

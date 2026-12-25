@@ -8,6 +8,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { isTauri } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import * as api from '../services/tauri';
 import { useAudioPlayer } from '../hooks/useAudioPlayer';
 import { usePrefersReducedMotion } from '../hooks/useMediaQuery';
@@ -35,7 +37,13 @@ export interface Page {
 }
 
 const EMPTY_QUEUE: QueueState = { items: [], currentIndex: null, repeatMode: 'list', shuffle: false };
-const DEFAULT_SETTINGS: Settings = { preferredQuality: 'high', cacheLimitMb: 512, volume: 0.8, reducedMotion: false };
+const DEFAULT_SETTINGS: Settings = {
+  preferredQuality: 'high',
+  cacheLimitMb: 512,
+  volume: 0.8,
+  reducedMotion: false,
+  minimizeToTray: true,
+};
 
 export interface AppStore {
   accounts: AuthAccount[];
@@ -311,6 +319,86 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const currentTrack = queue.currentIndex !== null ? (queue.items[queue.currentIndex] ?? null) : null;
   const payload = player.payload;
+
+  // ---- 系统媒体控制（SMTC / 托盘 / 全局媒体键）----
+  const mediaActionsRef = useRef({
+    play: player.play,
+    pause: player.pause,
+    toggle: player.toggle,
+    next,
+    prev,
+  });
+  mediaActionsRef.current = {
+    play: player.play,
+    pause: player.pause,
+    toggle: player.toggle,
+    next,
+    prev,
+  };
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let alive = true;
+    let stop: (() => void) | null = null;
+    void listen<string>('media:control', (event) => {
+      const actions = mediaActionsRef.current;
+      switch (event.payload) {
+        case 'play':
+          actions.play();
+          break;
+        case 'pause':
+        case 'stop':
+          actions.pause();
+          break;
+        case 'toggle':
+          actions.toggle();
+          break;
+        case 'next':
+          actions.next();
+          break;
+        case 'prev':
+          actions.prev();
+          break;
+        default:
+          break;
+      }
+    }).then(
+      (unlisten) => {
+        if (alive) stop = unlisten;
+        else unlisten();
+      },
+      () => {},
+    );
+    return () => {
+      alive = false;
+      stop?.();
+    };
+  }, []);
+
+  const mediaTrack = payload?.resolvedTrack ?? currentTrack;
+  const mediaStateRef = useRef({ track: null as Track | null, durationMs: 0, isPlaying: false, positionMs: 0 });
+  mediaStateRef.current = {
+    track: mediaTrack,
+    durationMs: player.durationMs,
+    isPlaying: player.isPlaying,
+    positionMs: player.currentTimeMs,
+  };
+  const mediaKey = `${mediaTrack?.id ?? ''}|${player.isPlaying}|${player.durationMs}`;
+
+  useEffect(() => {
+    const { track, durationMs, isPlaying, positionMs } = mediaStateRef.current;
+    void api
+      .syncMediaMetadata({
+        title: track?.title ?? null,
+        artist: track ? track.artists.map((a) => a.name).join(' / ') : null,
+        album: track?.album?.name ?? null,
+        coverUrl: track?.coverUrl ?? null,
+        durationMs,
+        isPlaying,
+        positionMs,
+      })
+      .catch(() => {});
+  }, [mediaKey]);
 
   // ---- 歌词 ----
   const lyricTrack = payload?.resolvedTrack ?? currentTrack;

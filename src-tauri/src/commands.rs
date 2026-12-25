@@ -8,6 +8,7 @@ use tauri::{State, Window};
 use crate::{
     AppResult, AppState,
     playback::{self, PlaybackPayload},
+    smtc::MediaBridge,
 };
 
 #[tauri::command]
@@ -271,6 +272,30 @@ pub async fn import_backup(
     state
         .import_backup(&json, include_cookies.unwrap_or(false))
         .await
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub fn sync_media_metadata(
+    media: State<'_, MediaBridge>,
+    title: Option<String>,
+    artist: Option<String>,
+    album: Option<String>,
+    cover_url: Option<String>,
+    duration_ms: u64,
+    is_playing: bool,
+    position_ms: u64,
+) -> AppResult<()> {
+    media.sync(
+        title.as_deref(),
+        artist.as_deref(),
+        album.as_deref(),
+        cover_url.as_deref(),
+        duration_ms,
+        is_playing,
+        position_ms,
+    );
+    Ok(())
 }
 
 #[tauri::command]

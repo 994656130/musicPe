@@ -13,8 +13,14 @@ provider-qqmusic = { path = "../crates/provider-qqmusic" }
 player-engine = { path = "../crates/player-engine" }
 parking_lot.workspace = true
 serde.workspace = true
-tauri = "2"
+tauri = { version = "2", features = ["tray-icon"] }
 thiserror.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+souvlaki = "0.8"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-global-shortcut = "2"
 
 [dev-dependencies]
 async-trait.workspace = true
