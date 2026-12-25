@@ -1,0 +1,423 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import * as api from '../services/tauri';
+import { useAudioPlayer } from '../hooks/useAudioPlayer';
+import { usePrefersReducedMotion } from '../hooks/useMediaQuery';
+import type {
+  AuthAccount,
+  HomeFeed,
+  LyricDocument,
+  Platform,
+  PlaybackPayload,
+  Playlist,
+  QueueState,
+  Settings,
+  Track,
+} from '../types/music';
+import { mixLists, QUALITY_ORDER } from '../utils/format';
+
+export type Filter = 'all' | Platform;
+export type PageKind = 'home' | 'search' | 'charts' | 'recent' | 'cache' | 'my' | 'playlist';
+export type DialogName = 'account' | 'fallback' | 'settings';
+
+export interface Page {
+  kind: PageKind;
+  platform?: Platform;
+  rawId?: string;
+}
+
+const EMPTY_QUEUE: QueueState = { items: [], currentIndex: null, repeatMode: 'list', shuffle: false };
+const DEFAULT_SETTINGS: Settings = { preferredQuality: 'high', cacheLimitMb: 512, volume: 0.8, reducedMotion: false };
+
+export interface AppStore {
+  accounts: AuthAccount[];
+  nickname: string;
+  refreshAccounts: () => void;
+
+  filter: Filter;
+  setFilter: (f: Filter) => void;
+  feed: HomeFeed | null;
+  feedLoading: boolean;
+  reloadFeed: () => void;
+  playlists: Playlist[];
+  refreshPlaylists: () => void;
+  recent: Track[];
+  refreshRecent: () => void;
+  reloadFromStore: () => void;
+
+  page: Page;
+  navigate: (p: Page) => void;
+
+  queue: QueueState;
+  currentTrack: Track | null;
+  payload: PlaybackPayload | null;
+  isPlaying: boolean;
+  currentTimeMs: number;
+  durationMs: number;
+  volume: number;
+  setVolume: (v: number) => void;
+  playTrack: (track: Track, list?: Track[]) => void;
+  togglePlay: () => void;
+  next: () => void;
+  prev: () => void;
+  seekTo: (ms: number) => void;
+  playQueueIndex: (i: number) => void;
+  reorderQueueItems: (from: number, to: number) => void;
+  removeQueueItem: (i: number) => void;
+  enqueueNextTrack: (track: Track) => void;
+  toggleShuffleMode: () => void;
+  cycleRepeatMode: () => void;
+  reloadPlayback: () => void;
+
+  settings: Settings;
+  patchSettings: (patch: Partial<Settings>) => void;
+  cycleQuality: () => void;
+  reducedMotion: boolean;
+
+  lyric: LyricDocument | null;
+  lyricLoading: boolean;
+
+  liked: Map<string, Track>;
+  toggleLike: (track: Track) => void;
+
+  immersive: boolean;
+  setImmersive: (v: boolean) => void;
+  queueOpen: boolean;
+  setQueueOpen: (v: boolean) => void;
+  dialog: DialogName | null;
+  openDialog: (d: DialogName) => void;
+  closeDialog: () => void;
+  toast: string;
+  showToast: (msg: string) => void;
+}
+
+const StoreContext = createContext<AppStore | null>(null);
+
+export function useApp(): AppStore {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error('应用状态未初始化');
+  return store;
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [accounts, setAccounts] = useState<AuthAccount[]>([]);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [feed, setFeed] = useState<HomeFeed | null>(null);
+  const [feedLoading, setFeedLoading] = useState(false);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [recent, setRecent] = useState<Track[]>([]);
+  const [page, setPage] = useState<Page>({ kind: 'home' });
+  const [queue, setQueueState] = useState<QueueState>(EMPTY_QUEUE);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [volume, setVolumeState] = useState(DEFAULT_SETTINGS.volume);
+  const [lyric, setLyric] = useState<LyricDocument | null>(null);
+  const [lyricLoading, setLyricLoading] = useState(false);
+  const [liked, setLiked] = useState<Map<string, Track>>(new Map());
+  const [immersive, setImmersive] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [dialog, setDialog] = useState<DialogName | null>(null);
+  const [toast, setToast] = useState('');
+
+  const prefersReduced = usePrefersReducedMotion();
+  const reducedMotion = settings.reducedMotion || prefersReduced;
+
+  const showToast = useCallback((msg: string) => setToast(msg), []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(''), 2600);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const autoplayNextRef = useRef(false);
+
+  const player = useAudioPlayer({
+    queue,
+    setQueue: setQueueState,
+    quality: settings.preferredQuality,
+    volume,
+    autoplayNextRef,
+    onError: showToast,
+  });
+
+  const loggedPlatforms = useMemo(
+    () => accounts.filter((a) => a.isLoggedIn).map((a) => a.platform),
+    [accounts],
+  );
+  const platformsKey = loggedPlatforms.join(',');
+  const nickname = useMemo(() => accounts.find((a) => a.isLoggedIn)?.nickname ?? '', [accounts]);
+
+  // ---- 账号 ----
+  const refreshAccounts = useCallback(() => {
+    api.getAccounts().then(setAccounts, () => {});
+  }, []);
+
+  // ---- 歌单 / 最近播放 ----
+  const refreshPlaylists = useCallback(() => {
+    const targets = platformsKey ? (platformsKey.split(',') as Platform[]) : [];
+    if (!targets.length) {
+      setPlaylists([]);
+      return;
+    }
+    void Promise.allSettled(targets.map((p) => api.getUserPlaylists(p))).then((results) => {
+      setPlaylists(results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])));
+    });
+  }, [platformsKey]);
+
+  const refreshRecent = useCallback(() => {
+    api.getRecentTracks().then(setRecent, () => setRecent([]));
+  }, []);
+
+  // ---- 首页数据源 ----
+  const loadFeed = useCallback((f: Filter) => {
+    const targets: Platform[] = f === 'all' ? ['netease', 'qqmusic'] : [f];
+    setFeedLoading(true);
+    void Promise.allSettled(targets.map((p) => api.getHomeFeed(p))).then((results) => {
+      const feeds = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+      setFeedLoading(false);
+      if (!feeds.length) {
+        setFeed(null);
+        return;
+      }
+      setFeed({
+        platform: feeds[0].platform,
+        dailyTracks: mixLists(feeds.map((x) => x.dailyTracks)).slice(0, 30),
+        everyoneListening: mixLists(feeds.map((x) => x.everyoneListening)).slice(0, 12),
+        recommendedPlaylists: mixLists(feeds.map((x) => x.recommendedPlaylists)).slice(0, 16),
+        charts: mixLists(feeds.map((x) => x.charts)),
+      });
+    });
+  }, []);
+
+  const reloadFromStore = useCallback(() => {
+    autoplayNextRef.current = false;
+    api.getAccounts().then(setAccounts, () => {});
+    void api.getSettings().then(
+      (s) => {
+        setSettings(s);
+        setVolumeState(s.volume);
+      },
+      () => {},
+    );
+    void api.getQueue().then(setQueueState, () => {});
+    refreshRecent();
+  }, [refreshRecent]);
+
+  useEffect(() => {
+    reloadFromStore();
+  }, [reloadFromStore]);
+
+  useEffect(() => {
+    loadFeed(filter);
+    refreshPlaylists();
+  }, [filter, loadFeed, refreshPlaylists]);
+
+  // ---- 设置 ----
+  const patchSettings = useCallback(
+    (patch: Partial<Settings>) => {
+      const next = { ...settings, ...patch };
+      setSettings(next);
+      if (patch.volume !== undefined) setVolumeState(patch.volume);
+      api.updateSettings(next).then(setSettings, () => {});
+    },
+    [settings],
+  );
+
+  const volumeTimer = useRef<number | undefined>(undefined);
+  const setVolume = useCallback(
+    (v: number) => {
+      setVolumeState(v);
+      window.clearTimeout(volumeTimer.current);
+      volumeTimer.current = window.setTimeout(() => patchSettings({ volume: v }), 480);
+    },
+    [patchSettings],
+  );
+
+  const cycleQuality = useCallback(() => {
+    const idx = QUALITY_ORDER.indexOf(settings.preferredQuality);
+    patchSettings({ preferredQuality: QUALITY_ORDER[(idx + 1) % QUALITY_ORDER.length] });
+  }, [patchSettings, settings.preferredQuality]);
+
+  // ---- 播放队列 ----
+  const playTrack = useCallback(
+    (track: Track, list?: Track[]) => {
+      autoplayNextRef.current = true;
+      const existing = queue.items.findIndex((t) => t.id === track.id);
+      if (!list && existing >= 0) {
+        if (existing === queue.currentIndex) {
+          player.toggle();
+          return;
+        }
+        api.setQueueIndex(existing).then(setQueueState, () => showToast('切换歌曲失败'));
+        return;
+      }
+      const items = list && list.some((t) => t.id === track.id) ? list : [track];
+      const index = Math.max(0, items.findIndex((t) => t.id === track.id));
+      api.setQueue(items, index).then(setQueueState, () => showToast('暂时无法播放'));
+    },
+    [queue, player, showToast],
+  );
+
+  const next = useCallback(() => {
+    autoplayNextRef.current = true;
+    api.queueNext(false).then(setQueueState, () => showToast('切换歌曲失败'));
+  }, [showToast]);
+
+  const prev = useCallback(() => {
+    autoplayNextRef.current = true;
+    api.queuePrev().then(setQueueState, () => {});
+  }, []);
+
+  const playQueueIndex = useCallback((i: number) => {
+    autoplayNextRef.current = true;
+    api.setQueueIndex(i).then(setQueueState, () => {});
+  }, []);
+
+  const reorderQueueItems = useCallback((from: number, to: number) => {
+    api.reorderQueue(from, to).then(setQueueState, () => {});
+  }, []);
+
+  const removeQueueItem = useCallback((i: number) => {
+    api.removeFromQueue(i).then(setQueueState, () => {});
+  }, []);
+
+  const enqueueNextTrack = useCallback(
+    (track: Track) => {
+      api.enqueueNext(track).then(
+        (q) => {
+          setQueueState(q);
+          showToast('已加到下一首');
+        },
+        () => showToast('操作失败'),
+      );
+    },
+    [showToast],
+  );
+
+  const toggleShuffleMode = useCallback(() => {
+    api.toggleShuffle().then(setQueueState, () => {});
+  }, []);
+
+  const cycleRepeatMode = useCallback(() => {
+    api.cycleRepeat().then(setQueueState, () => {});
+  }, []);
+
+  const currentTrack = queue.currentIndex !== null ? (queue.items[queue.currentIndex] ?? null) : null;
+  const payload = player.payload;
+
+  // ---- 歌词 ----
+  const lyricTrack = payload?.resolvedTrack ?? currentTrack;
+  const lyricKey = lyricTrack ? `${lyricTrack.platform}:${lyricTrack.rawId}` : null;
+  const lyricTrackRef = useRef(lyricTrack);
+  lyricTrackRef.current = lyricTrack;
+
+  useEffect(() => {
+    const target = lyricTrackRef.current;
+    if (!target) {
+      setLyric(null);
+      setLyricLoading(false);
+      return;
+    }
+    let alive = true;
+    setLyric(null);
+    setLyricLoading(true);
+    api.getLyrics(target.platform, target.rawId).then(
+      (doc) => {
+        if (!alive) return;
+        setLyric(doc);
+        setLyricLoading(false);
+      },
+      () => {
+        if (!alive) return;
+        setLyric(null);
+        setLyricLoading(false);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [lyricKey]);
+
+  const toggleLike = useCallback((track: Track) => {
+    setLiked((prev) => {
+      const nextMap = new Map(prev);
+      if (nextMap.has(track.id)) nextMap.delete(track.id);
+      else nextMap.set(track.id, track);
+      return nextMap;
+    });
+  }, []);
+
+  const navigate = useCallback((p: Page) => {
+    setPage(p);
+    setQueueOpen(false);
+  }, []);
+
+  const store: AppStore = {
+    accounts,
+    nickname,
+    refreshAccounts,
+    filter,
+    setFilter,
+    feed,
+    feedLoading,
+    reloadFeed: () => loadFeed(filter),
+    playlists,
+    refreshPlaylists,
+    recent,
+    refreshRecent,
+    reloadFromStore,
+    page,
+    navigate,
+    queue,
+    currentTrack,
+    payload,
+    isPlaying: player.isPlaying,
+    currentTimeMs: player.currentTimeMs,
+    durationMs: player.durationMs,
+    volume,
+    setVolume,
+    playTrack,
+    togglePlay: player.toggle,
+    next,
+    prev,
+    seekTo: player.seekTo,
+    playQueueIndex,
+    reorderQueueItems,
+    removeQueueItem,
+    enqueueNextTrack,
+    toggleShuffleMode,
+    cycleRepeatMode,
+    reloadPlayback: player.reload,
+    settings,
+    patchSettings,
+    cycleQuality,
+    reducedMotion,
+    lyric,
+    lyricLoading,
+    liked,
+    toggleLike,
+    immersive,
+    setImmersive,
+    queueOpen,
+    setQueueOpen,
+    dialog,
+    openDialog: setDialog,
+    closeDialog: () => setDialog(null),
+    toast,
+    showToast,
+  };
+
+  return (
+    <StoreContext.Provider value={store}>
+      {children}
+      <audio {...player.audioProps} preload="auto" />
+    </StoreContext.Provider>
+  );
+}

@@ -1,31 +1,58 @@
-import { useState } from 'react';
-import { isTauri } from '@tauri-apps/api/core';
-import { Minus, Square, X } from 'lucide-react';
-import { windowClose, windowMinimize, windowToggleMaximize } from './services/tauri';
-import icon from '../src-tauri/icons/icon.png';
+import { AppProvider, useApp } from './state/store';
+import { useIsMobile } from './hooks/useMediaQuery';
+import { Sidebar } from './components/Sidebar';
+import { PlayerCapsule } from './components/PlayerCapsule';
+import { QueueDrawer } from './components/QueueDrawer';
+import { ImmersivePlayer } from './components/ImmersivePlayer';
+import { MobileShell } from './components/MobileShell';
+import { MobileImmersive } from './components/MobileImmersive';
+import { PageView } from './pages/PageView';
+import { AccountDialog } from './dialogs/AccountDialog';
+import { FallbackDialog } from './dialogs/FallbackDialog';
+import { SettingsDialog } from './dialogs/SettingsDialog';
 
-const controls = [
-  ['最小化', Minus, windowMinimize],
-  ['最大化或还原', Square, windowToggleMaximize],
-  ['关闭', X, windowClose],
-] as const;
+function DesktopShell() {
+  const app = useApp();
+  const pageKey = `${app.page.kind}:${app.page.platform ?? ''}:${app.page.rawId ?? ''}`;
+  return (
+    <div className="app">
+      <Sidebar />
+      <div className="main-col">
+        <div className="drag-strip" data-tauri-drag-region />
+        <main className="main-scroll scroll" key={pageKey}>
+          <PageView />
+        </main>
+      </div>
+      <PlayerCapsule />
+      {app.queueOpen && <QueueDrawer />}
+    </div>
+  );
+}
+
+function Root() {
+  const app = useApp();
+  const isMobile = useIsMobile();
+
+  return (
+    <div className="app-root" data-reduced-motion={app.reducedMotion}>
+      {isMobile ? <MobileShell /> : <DesktopShell />}
+      {app.immersive && app.currentTrack && (isMobile ? <MobileImmersive /> : <ImmersivePlayer />)}
+      <AccountDialog />
+      <FallbackDialog />
+      <SettingsDialog />
+      {app.toast && (
+        <div className="toast" role="status">
+          {app.toast}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function App() {
-  const [error, setError] = useState('');
   return (
-    <main>
-      {isTauri() && (
-        <header data-tauri-drag-region>
-          {controls.map(([label, Icon, action]) => (
-            <button key={label} type="button" aria-label={label} title={label}
-              onClick={() => action().then(() => setError(''), () => setError('窗口操作失败'))}>
-              <Icon size={15} aria-hidden="true" />
-            </button>
-          ))}
-        </header>
-      )}
-      <h1><img src={icon} width="64" height="64" alt="" draggable="false" />MusicPe</h1>
-      {error && <p role="alert">{error}</p>}
-    </main>
+    <AppProvider>
+      <Root />
+    </AppProvider>
   );
 }

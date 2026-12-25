@@ -1,0 +1,173 @@
+import { useState } from 'react';
+import {
+  BarChart3,
+  ChevronDown,
+  Download,
+  Heart,
+  History,
+  Home,
+  RefreshCw,
+  Search,
+  Settings,
+} from 'lucide-react';
+import { useApp, type PageKind } from '../state/store';
+import { Cover, PlatformDot } from './Cover';
+import { WindowDots } from './WindowDots';
+
+type IconComponent = typeof Home;
+
+const NAV: { kind: PageKind; label: string; Icon: IconComponent }[] = [
+  { kind: 'home', label: '首页', Icon: Home },
+  { kind: 'search', label: '搜索', Icon: Search },
+  { kind: 'charts', label: '排行榜', Icon: BarChart3 },
+  { kind: 'recent', label: '最近播放', Icon: History },
+  { kind: 'cache', label: '缓存管理', Icon: Download },
+];
+
+const FILTERS = [
+  { key: 'all', label: '全部' },
+  { key: 'netease', label: '网易云' },
+  { key: 'qqmusic', label: 'QQ音乐' },
+] as const;
+
+export function Sidebar() {
+  const app = useApp();
+  const [openPlaylists, setOpenPlaylists] = useState(true);
+  const [openFavs, setOpenFavs] = useState(true);
+
+  const account = app.accounts.find((a) => a.isLoggedIn);
+  const logged = new Set(app.accounts.filter((a) => a.isLoggedIn).map((a) => a.platform));
+  const favs = app.feed?.recommendedPlaylists ?? [];
+  const likedList = [...app.liked.values()];
+
+  const playLiked = () => {
+    if (!likedList.length) {
+      app.showToast('还没有喜欢的歌曲');
+      return;
+    }
+    app.playTrack(likedList[0], likedList);
+  };
+
+  return (
+    <aside className="sidebar">
+      <div className="side-top" data-tauri-drag-region>
+        <WindowDots />
+      </div>
+
+      <div className="seg" role="tablist" aria-label="数据源">
+        {FILTERS.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            role="tab"
+            aria-selected={app.filter === f.key}
+            className={`seg-btn${app.filter === f.key ? ' on' : ''}`}
+            onClick={() => app.setFilter(f.key)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <nav className="side-nav">
+        {NAV.map(({ kind, label, Icon }) => (
+          <button
+            key={kind}
+            type="button"
+            className={`nav-item${app.page.kind === kind ? ' on' : ''}`}
+            onClick={() => app.navigate({ kind })}
+          >
+            <Icon size={17} strokeWidth={1.9} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="side-scroll scroll">
+        <section className="side-group">
+          <div className="side-head">
+            <button type="button" className="side-title" onClick={() => setOpenPlaylists((v) => !v)}>
+              <span>我的歌单</span>
+              <ChevronDown size={13} className={openPlaylists ? '' : 'rot'} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn sm"
+              aria-label="刷新歌单"
+              title="刷新歌单"
+              onClick={app.refreshPlaylists}
+            >
+              <RefreshCw size={13} />
+            </button>
+          </div>
+          {openPlaylists && (
+            <>
+              <button type="button" className="side-item like-entry" onClick={playLiked}>
+                <span className="like-tile">
+                  <Heart size={13} fill="currentColor" />
+                </span>
+                <span className="ellipsis">我喜欢</span>
+              </button>
+              <ul className="side-list">
+                {app.playlists.map((pl) => (
+                  <li key={pl.id}>
+                    <button
+                      type="button"
+                      className="side-item"
+                      onClick={() => app.navigate({ kind: 'playlist', platform: pl.platform, rawId: pl.rawId })}
+                    >
+                      <PlatformDot platform={pl.platform} size={6} />
+                      <span className="ellipsis">{pl.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+
+        {favs.length > 0 && (
+          <section className="side-group">
+            <div className="side-head">
+              <button type="button" className="side-title" onClick={() => setOpenFavs((v) => !v)}>
+                <span>收藏的歌单</span>
+                <ChevronDown size={13} className={openFavs ? '' : 'rot'} />
+              </button>
+            </div>
+            {openFavs && (
+              <ul className="side-list">
+                {favs.map((pl) => (
+                  <li key={pl.id}>
+                    <button
+                      type="button"
+                      className="side-item side-pl"
+                      onClick={() => app.navigate({ kind: 'playlist', platform: pl.platform, rawId: pl.rawId })}
+                    >
+                      <Cover url={pl.coverUrl} className="side-thumb" iconSize={12} />
+                      <span className="ellipsis">{pl.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
+
+      <div className="side-foot">
+        <button type="button" className="nav-item" onClick={() => app.openDialog('settings')}>
+          <Settings size={17} strokeWidth={1.9} />
+          <span>设置</span>
+        </button>
+        <button type="button" className="account-bar" onClick={() => app.openDialog('account')}>
+          <Cover url={account?.avatarUrl ?? null} className="acc-avatar" iconSize={14} />
+          <span className="acc-name ellipsis min0">{account?.nickname ?? '未登录'}</span>
+          <span className="acc-dots" aria-label={`网易云${logged.has('netease') ? '已登录' : '未登录'}，QQ音乐${logged.has('qqmusic') ? '已登录' : '未登录'}`}>
+            <PlatformDot platform="netease" size={7} dim={!logged.has('netease')} />
+            <PlatformDot platform="qqmusic" size={7} dim={!logged.has('qqmusic')} />
+          </span>
+        </button>
+      </div>
+    </aside>
+  );
+}

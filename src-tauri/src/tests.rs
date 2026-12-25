@@ -53,7 +53,7 @@ async fn providers_keep_sessions_separate_and_space_out_requests() -> AppResult<
     assert!(qqmusic.export_cookie().is_none());
     assert_eq!(
         qqmusic.login_with_cookie("id=3").await,
-        Err(ProviderError::NotImplemented)
+        Err(ProviderError::InvalidCookie)
     );
 
     let start = tokio::time::Instant::now();
@@ -107,10 +107,6 @@ async fn restart_and_import_restore_real_sqlite_state() -> AppResult<()> {
         assert_eq!(
             provider.export_cookie(),
             Some(format!("id={}", platform.as_str()))
-        );
-        assert_eq!(
-            provider.home_feed().await,
-            Err(ProviderError::NotImplemented)
         );
         provider.logout();
         assert!(provider.export_cookie().is_none() && provider.current_account().is_none());

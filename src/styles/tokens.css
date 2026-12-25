@@ -1,0 +1,35 @@
+:root {
+  --bg: #ffffff;
+  --sidebar-bg: linear-gradient(180deg, #e8f4f2 0%, #eef5f7 52%, #edf1f4 100%);
+  --text: #111827;
+  --text-2: #6b7280;
+  --text-3: #9ca3af;
+  --line: rgba(15, 23, 42, 0.06);
+  --line-2: rgba(15, 23, 42, 0.1);
+
+  --netease: #e11d48;
+  --qqmusic: #16a34a;
+  --like-a: #ef4444;
+  --like-b: #f43f5e;
+  --like-grad: linear-gradient(135deg, #ef4444 0%, #f43f5e 100%);
+
+  --glass-bg: rgba(255, 255, 255, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+
+  --scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --scrollbar-track: transparent;
+
+  --font: "SF Pro Display", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --r-lg: 22px;
+  --r-md: 16px;
+  --r-sm: 12px;
+  --sidebar-w: 224px;
+
+  /* 播放条 / 沉浸层默认波浪与进度配色 */
+  --seek-played: #111827;
+  --seek-rest: rgba(15, 23, 42, 0.14);
+  --seek-thumb: #111827;
+}
