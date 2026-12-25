@@ -314,8 +314,8 @@
 
 .side-foot {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
   flex: none;
   padding-top: 8px;
   border-top: 1px solid var(--line);
@@ -324,17 +324,84 @@
 .account-bar {
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 40px;
-  padding: 0 9px;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 8px;
   border-radius: 11px;
   text-align: left;
   transition: background 0.18s var(--ease), box-shadow 0.18s var(--ease);
 }
 
 .account-bar:hover {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.85);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.settings-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 11px;
+  color: var(--text-2);
+  overflow: hidden;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    padding 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.16s var(--ease);
+}
+
+.settings-pill:hover,
+.settings-pill:focus-visible {
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  padding: 0 12px 0 10px;
+}
+
+.settings-pill:active {
+  transform: scale(0.95);
+}
+
+.settings-gear {
+  flex: none;
+  transition: transform 0.42s var(--ease-spring);
+}
+
+.settings-pill:hover .settings-gear,
+.settings-pill:focus-visible .settings-gear {
+  transform: rotate(45deg);
+}
+
+.settings-label {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  margin-left: 0;
+  font-size: 12.5px;
+  font-weight: 560;
+  white-space: nowrap;
+  overflow: hidden;
+  transform: translateX(-4px);
+  transition:
+    max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s var(--ease),
+    margin-left 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.settings-pill:hover .settings-label,
+.settings-pill:focus-visible .settings-label {
+  max-width: 34px;
+  opacity: 1;
+  margin-left: 6px;
+  transform: translateX(0);
 }
 
 .acc-avatar {
@@ -1685,7 +1752,10 @@ input[type='range']::-moz-range-thumb {
   .queue-row,
   .listen-item,
   .like-tile,
-  .like-tile-heart {
+  .like-tile-heart,
+  .settings-pill,
+  .settings-gear,
+  .settings-label {
     transition: none;
   }
   .queue-row.shift-up,
@@ -1700,7 +1770,10 @@ input[type='range']::-moz-range-thumb {
 [data-reduced-motion='true'] .queue-row,
 [data-reduced-motion='true'] .listen-item,
 [data-reduced-motion='true'] .like-tile,
-[data-reduced-motion='true'] .like-tile-heart {
+[data-reduced-motion='true'] .like-tile-heart,
+[data-reduced-motion='true'] .settings-pill,
+[data-reduced-motion='true'] .settings-gear,
+[data-reduced-motion='true'] .settings-label {
   transition: none;
 }
 

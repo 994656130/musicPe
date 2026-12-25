@@ -174,17 +174,22 @@ export function Sidebar() {
       </div>
 
       <div className="side-foot">
-        <button type="button" className="nav-item" onClick={() => app.openDialog('settings')}>
-          <Settings size={17} strokeWidth={1.9} />
-          <span>设置</span>
-        </button>
-        <button type="button" className="account-bar" onClick={() => app.openDialog('account')}>
+        <button type="button" className="account-bar min0" onClick={() => app.openDialog('account')}>
           <Cover url={account?.avatarUrl ?? null} className="acc-avatar" iconSize={14} />
           <span className="acc-name ellipsis min0">{account?.nickname ?? '未登录'}</span>
           <span className="acc-dots" aria-label={`网易云${logged.has('netease') ? '已登录' : '未登录'}，QQ音乐${logged.has('qqmusic') ? '已登录' : '未登录'}`}>
             <PlatformDot platform="netease" size={7} dim={!logged.has('netease')} />
             <PlatformDot platform="qqmusic" size={7} dim={!logged.has('qqmusic')} />
           </span>
+        </button>
+        <button
+          type="button"
+          className="settings-pill"
+          aria-label="设置"
+          onClick={() => app.openDialog('settings')}
+        >
+          <Settings size={16} strokeWidth={1.85} className="settings-gear" />
+          <span className="settings-label" aria-hidden="true">设置</span>
         </button>
       </div>
     </aside>
