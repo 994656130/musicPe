@@ -18,7 +18,7 @@ interface Props {
   children: ReactNode;
 }
 
-const TRACK_W = 44;
+const TRACK_W = 36;
 
 export function HorizontalShelf({ title, itemCount, resetKey, reducedMotion = false, children }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -152,7 +152,7 @@ export function HorizontalShelf({ title, itemCount, resetKey, reducedMotion = fa
               disabled={!metrics.canPrev}
               onClick={() => stepBy(-1)}
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={15} />
             </button>
             <button
               type="button"
@@ -161,42 +161,21 @@ export function HorizontalShelf({ title, itemCount, resetKey, reducedMotion = fa
               disabled={!metrics.canNext}
               onClick={() => stepBy(1)}
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={15} />
             </button>
           </div>
         </div>
       </div>
 
-      <div className="shelf-viewport">
-        <div
-          ref={scrollerRef}
-          className={`pl-row scroll-x${dragging ? ' is-dragging' : ''}`}
-          data-fade={fade}
-          onScroll={sync}
-          onPointerDown={onPointerDown}
-          onClickCapture={onClickCapture}
-        >
-          {children}
-        </div>
-
-        <button
-          type="button"
-          className={`shelf-arrow prev${metrics.canPrev ? ' avail' : ''}`}
-          aria-label="上一组推荐"
-          tabIndex={metrics.canPrev ? 0 : -1}
-          onClick={() => stepBy(-1)}
-        >
-          <ChevronLeft size={18} strokeWidth={2.2} />
-        </button>
-        <button
-          type="button"
-          className={`shelf-arrow next${metrics.canNext ? ' avail' : ''}`}
-          aria-label="下一组推荐"
-          tabIndex={metrics.canNext ? 0 : -1}
-          onClick={() => stepBy(1)}
-        >
-          <ChevronRight size={18} strokeWidth={2.2} />
-        </button>
+      <div
+        ref={scrollerRef}
+        className={`pl-row scroll-x${dragging ? ' is-dragging' : ''}`}
+        data-fade={fade}
+        onScroll={sync}
+        onPointerDown={onPointerDown}
+        onClickCapture={onClickCapture}
+      >
+        {children}
       </div>
     </section>
   );

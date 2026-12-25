@@ -780,18 +780,25 @@
   color: var(--text-2);
 }
 
-/* 歌单横排画廊（零滚动条 + 动态边缘渐隐 + 悬浮玻璃箭头 + 拖拽滑览） */
+/* 歌单横排画廊（零滚动条 + 动态边缘渐隐 + 极淡单组微轨与翻页 + 拖拽滑览） */
 .shelf-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  opacity: 0.46;
+  transition: opacity 0.2s var(--ease);
+}
+
+.shelf:hover .shelf-controls,
+.shelf:focus-within .shelf-controls {
+  opacity: 1;
 }
 
 .shelf-track {
   position: relative;
   display: block;
-  width: 44px;
-  height: 3px;
+  width: 36px;
+  height: 2.5px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.08);
   overflow: hidden;
@@ -803,12 +810,8 @@
   left: 0;
   height: 100%;
   border-radius: 999px;
-  background: rgba(17, 24, 39, 0.56);
+  background: rgba(17, 24, 39, 0.48);
   will-change: transform;
-}
-
-.shelf-viewport {
-  position: relative;
 }
 
 .pl-row {
@@ -853,50 +856,6 @@
   flex: 0 0 164px;
   width: 164px;
   scroll-snap-align: start;
-}
-
-.shelf-arrow {
-  position: absolute;
-  top: 88px;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate3d(0, -50%, 0) scale(0.88);
-  transition: opacity 0.2s var(--ease), transform 0.28s var(--ease-spring), background 0.18s var(--ease);
-}
-
-.shelf-arrow.prev {
-  left: 8px;
-}
-
-.shelf-arrow.next {
-  right: 8px;
-}
-
-.shelf-viewport:hover .shelf-arrow.avail,
-.shelf-viewport:focus-within .shelf-arrow.avail {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate3d(0, -50%, 0) scale(1);
-}
-
-.shelf-arrow:hover {
-  background: #ffffff;
-  transform: translate3d(0, -50%, 0) scale(1.08);
-}
-
-.shelf-arrow:active {
-  transform: translate3d(0, -50%, 0) scale(0.94);
 }
 
 .pl-grid {
