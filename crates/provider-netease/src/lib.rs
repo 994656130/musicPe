@@ -63,7 +63,7 @@ fn check_code(value: &Value) -> Result<(), ProviderError> {
     match value.get("code").and_then(Value::as_i64).unwrap_or(200) {
         200 => Ok(()),
         301 => Err(ProviderError::NotLoggedIn),
-        429 | 405 => Err(ProviderError::RateLimited),
+        429 | 405 | -462 => Err(ProviderError::RateLimited),
         _ => Err(ProviderError::Parse),
     }
 }
@@ -118,15 +118,18 @@ impl NeteaseProvider {
         body: String,
         cookie: &str,
     ) -> Result<Response, ProviderError> {
-        let response = self
+        let mut req = self
             .client()
             .await
             .post(url)
             .header(header::USER_AGENT, USER_AGENT)
             .header(header::REFERER, REFERER)
             .header(header::ORIGIN, ORIGIN)
-            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-            .header(header::COOKIE, cookie)
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded");
+        if !cookie.is_empty() {
+            req = req.header(header::COOKIE, cookie);
+        }
+        let response = req
             .body(body)
             .send()
             .await
@@ -224,9 +227,15 @@ impl MusicProvider for NeteaseProvider {
     }
 
     async fn start_qr_login(&self) -> Result<QrLoginSession, ProviderError> {
-        let value = self
-            .weapi("/weapi/login/qrcode/unikey", json!({ "type": 1 }))
+        let response = self
+            .post_form(
+                &format!("{BASE}/api/login/qrcode/unikey?type=1"),
+                String::new(),
+                "",
+            )
             .await?;
+        let value: Value = response.json().await.map_err(|_| ProviderError::Parse)?;
+        check_code(&value)?;
         let key = parse::text(&value, "unikey").ok_or(ProviderError::Parse)?;
         let qr_url = format!("https://music.163.com/login?codekey={key}");
         Ok(QrLoginSession {
@@ -239,14 +248,11 @@ impl MusicProvider for NeteaseProvider {
 
     async fn poll_qr_login(&self, key: &str) -> Result<QrLoginStatus, ProviderError> {
         let cookie = self.cookie();
-        let body = weapi_body(json!({ "key": key, "type": 1 }), &cookie);
-        let response = self
-            .post_form(
-                &format!("{BASE}/weapi/login/qrcode/client/login"),
-                body,
-                &cookie,
-            )
-            .await?;
+        let url = format!(
+            "{BASE}/api/login/qrcode/client/login?key={}&type=1",
+            urlencoding::encode(key)
+        );
+        let response = self.post_form(&url, String::new(), "").await?;
         let set_cookies: Vec<String> = response
             .headers()
             .get_all(header::SET_COOKIE)
@@ -386,12 +392,17 @@ impl MusicProvider for NeteaseProvider {
         limit: usize,
         offset: usize,
     ) -> Result<SearchResult, ProviderError> {
-        let value = self
-            .weapi(
-                "/weapi/cloudsearch/get/web",
-                json!({ "s": keyword, "type": 1, "limit": limit, "offset": offset, "total": true }),
+        let cookie = self.cookie();
+        let query = urlencoding::encode(keyword);
+        let song_resp = self
+            .post_form(
+                &format!("{BASE}/api/cloudsearch/pc?s={query}&type=1&limit={limit}&offset={offset}&total=true"),
+                String::new(),
+                &cookie,
             )
             .await?;
+        let value: Value = song_resp.json().await.map_err(|_| ProviderError::Parse)?;
+        check_code(&value)?;
         let result = match value.get("result") {
             Some(result) => result,
             None => &Value::Null,
@@ -399,12 +410,15 @@ impl MusicProvider for NeteaseProvider {
         let tracks = parse::tracks(&parse::array_at(result, &["songs"]));
         let total = parse::count_at(result, &["songCount"]);
         let playlists = if offset == 0 {
-            let extra = self
-                .weapi(
-                    "/weapi/cloudsearch/get/web",
-                    json!({ "s": keyword, "type": 1000, "limit": 12, "offset": 0, "total": true }),
+            let pl_resp = self
+                .post_form(
+                    &format!("{BASE}/api/cloudsearch/pc?s={query}&type=1000&limit=12&offset=0&total=true"),
+                    String::new(),
+                    &cookie,
                 )
                 .await?;
+            let extra: Value = pl_resp.json().await.map_err(|_| ProviderError::Parse)?;
+            check_code(&extra)?;
             parse::playlists(&parse::array_at(&extra, &["result", "playlists"]))
         } else {
             Vec::new()

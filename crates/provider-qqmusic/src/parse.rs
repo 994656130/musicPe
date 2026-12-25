@@ -213,6 +213,7 @@ pub(crate) fn collect_tracks(value: &Value) -> Vec<Track> {
         Value::Array(items) => items.iter().filter_map(parse_track).collect(),
         Value::Object(_) => {
             for key in [
+                "songInfoList",
                 "songlist",
                 "song_list",
                 "songs",
@@ -262,6 +263,7 @@ pub(crate) fn parse_playlist(value: &Value) -> Option<Playlist> {
         value,
         &[
             "imgurl",
+            "picurl",
             "logo",
             "cover",
             "coverUrl",
@@ -287,7 +289,15 @@ pub(crate) fn parse_playlist(value: &Value) -> Option<Playlist> {
     .unwrap_or(0) as usize;
     let play_count = first_u64(
         value,
-        &["listennum", "play_count", "accessnum", "visits", "playcount"],
+        &[
+            "listennum",
+            "listenNum",
+            "listeners",
+            "play_count",
+            "accessnum",
+            "visits",
+            "playcount",
+        ],
     )
     .unwrap_or(0);
     let creator = first_string(
@@ -323,9 +333,21 @@ pub(crate) fn parse_playlist(value: &Value) -> Option<Playlist> {
 
 pub(crate) fn collect_playlists(value: &Value) -> Vec<Playlist> {
     match value {
-        Value::Array(items) => items.iter().filter_map(parse_playlist).collect(),
+        Value::Array(items) => {
+            let mut out = Vec::new();
+            for item in items {
+                if let Some(nested) = item.get("toplist") {
+                    out.extend(collect_playlists(nested));
+                } else if let Some(pl) = parse_playlist(item) {
+                    out.push(pl);
+                }
+            }
+            out
+        }
         Value::Object(_) => {
             for key in [
+                "grids",
+                "group",
                 "recomPlaylists",
                 "recom_playlist",
                 "playlists",

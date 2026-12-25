@@ -19,8 +19,8 @@ pub(crate) fn build_body(
     let mut comm = json!({
         "uin": uin.parse::<u64>().unwrap_or(0),
         "format": "json",
-        "ct": 24,
-        "cv": 0,
+        "ct": 19,
+        "cv": 1859,
         "platform": "yqq.json",
         "needNewCode": 0,
     });
@@ -313,8 +313,8 @@ mod tests {
                 json!({"query": "周杰伦"}),
             )],
         );
-        assert_eq!(body["comm"]["ct"], 24);
-        assert_eq!(body["comm"]["cv"], 0);
+        assert_eq!(body["comm"]["ct"], 19);
+        assert_eq!(body["comm"]["cv"], 1859);
         assert_eq!(body["comm"]["uin"], 123456);
         assert_eq!(body["comm"]["authst"], "Q_KEY");
         assert_eq!(body["comm"]["qqmusic_key"], "Q_KEY");

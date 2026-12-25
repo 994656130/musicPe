@@ -151,7 +151,7 @@ impl MusicProvider for QqMusicProvider {
     async fn start_qr_login(&self) -> Result<QrLoginSession, ProviderError> {
         let stamp = fastrand::u32(0..1_000_000_000);
         let url = format!(
-            "https://ssl.ptlogin2.qq.com/ptqrshow?appid={PT_APPID}&e=2&l=M&s=3&d=72&v=4&t={stamp}&daid={PT_DAID}&pt_3rd_aid={PT_3RD_AID}&pt_uistyle=40"
+            "https://ssl.ptlogin2.qq.com/ptqrshow?appid={PT_APPID}&e=2&l=M&s=6&d=72&v=4&t={stamp}&daid={PT_DAID}&pt_3rd_aid={PT_3RD_AID}&pt_uistyle=40"
         );
         let client = self.client().await;
         let response = client
@@ -280,9 +280,9 @@ impl MusicProvider for QqMusicProvider {
                 &[
                     (
                         "req_0",
-                        "music.playlist.PlaylistSquare",
-                        "GetRecommendPlaylist",
-                        json!({"num": 6}),
+                        "playlist.HotRecommendServer",
+                        "get_new_hot_recommend",
+                        json!({"cmd": 0, "page": 0, "size": 12}),
                     ),
                     (
                         "req_1",
@@ -403,6 +403,10 @@ impl MusicProvider for QqMusicProvider {
         raw_id: &str,
     ) -> Result<(Playlist, Vec<Track>), ProviderError> {
         let cookie = self.optional_cookie();
+        let disstid = raw_id
+            .parse::<u64>()
+            .map(Value::from)
+            .unwrap_or_else(|_| json!(raw_id));
         let response = self
             .call(
                 &cookie,
@@ -411,8 +415,7 @@ impl MusicProvider for QqMusicProvider {
                     "music.srfDissInfo.aiDissInfo",
                     "uniform_get_Dissinfo",
                     json!({
-                        "disstid": raw_id,
-                        "disstid_list": [raw_id],
+                        "disstid": disstid,
                         "onlysonglist": 0,
                         "tag": 1,
                         "inCharset": "utf8"
@@ -420,29 +423,54 @@ impl MusicProvider for QqMusicProvider {
                 )],
             )
             .await?;
-        let data = rpc::response_data(&response, "req_0").ok_or(ProviderError::Parse)?;
-        let node = data
-            .get("playlist")
-            .or_else(|| data.get("dissinfo"))
-            .or_else(|| data.get("dirinfo"))
-            .unwrap_or(data);
-        let tracks = match data.get("songlist") {
-            Some(list) => parse::collect_tracks(list),
-            None => parse::collect_tracks(data),
-        };
-        let mut playlist = parse::parse_playlist(node)
-            .or_else(|| parse::parse_playlist(data))
-            .unwrap_or_else(|| Playlist {
-                id: format!("qqmusic:{raw_id}"),
-                platform: Platform::QqMusic,
-                raw_id: raw_id.to_string(),
-                name: format!("歌单 {raw_id}"),
-                cover_url: None,
-                track_count: tracks.len(),
-                play_count: 0,
-                creator: "QQ音乐".to_string(),
-                description: None,
+        let mut tracks = rpc::response_data(&response, "req_0")
+            .map(|data| match data.get("songlist") {
+                Some(list) => parse::collect_tracks(list),
+                None => parse::collect_tracks(data),
+            })
+            .unwrap_or_default();
+        let mut playlist = rpc::response_data(&response, "req_0")
+            .and_then(|data| {
+                let node = data
+                    .get("playlist")
+                    .or_else(|| data.get("dissinfo"))
+                    .or_else(|| data.get("dirinfo"))
+                    .unwrap_or(data);
+                parse::parse_playlist(node).or_else(|| parse::parse_playlist(data))
             });
+        // 若按歌单未拉到曲目且 ID 为数字，按榜单 ID 拉取榜单详情
+        if tracks.is_empty()
+            && let Ok(top_id) = raw_id.parse::<u64>()
+        {
+            let top_resp = self
+                .call(
+                    &cookie,
+                    &[(
+                        "req_0",
+                        "musicToplist.ToplistInfoServer",
+                        "GetDetail",
+                        json!({"topId": top_id, "offset": 0, "num": 100}),
+                    )],
+                )
+                .await?;
+            if let Some(data) = rpc::response_data(&top_resp, "req_0") {
+                tracks = parse::collect_tracks(data);
+                if let Some(meta) = data.get("data").and_then(parse::parse_playlist) {
+                    playlist = Some(meta);
+                }
+            }
+        }
+        let mut playlist = playlist.unwrap_or_else(|| Playlist {
+            id: format!("qqmusic:{raw_id}"),
+            platform: Platform::QqMusic,
+            raw_id: raw_id.to_string(),
+            name: format!("歌单 {raw_id}"),
+            cover_url: None,
+            track_count: tracks.len(),
+            play_count: 0,
+            creator: "QQ音乐".to_string(),
+            description: None,
+        });
         if playlist.track_count == 0 {
             playlist.track_count = tracks.len();
         }
@@ -467,7 +495,7 @@ impl MusicProvider for QqMusicProvider {
                 "num_per_page": limit,
                 "page_num": page_num,
                 "search_type": 0,
-                "remoteplace": "txt.yqq.song"
+                "grp": 1
             }),
         )];
         if offset == 0 {
@@ -480,7 +508,7 @@ impl MusicProvider for QqMusicProvider {
                     "num_per_page": limit,
                     "page_num": 1,
                     "search_type": 3,
-                    "remoteplace": "txt.yqq.playlist"
+                    "grp": 1
                 }),
             ));
         }

@@ -315,3 +315,68 @@ async fn grey_track_searches_once_then_reuses_saved_and_manual_choices() -> AppR
     );
     Ok(())
 }
+
+#[tokio::test]
+#[ignore]
+async fn live_public_smoke() {
+    let ne = NeteaseProvider::new().unwrap();
+    let qq = QqMusicProvider::new().unwrap();
+
+    println!("=== NETEASE ===");
+    match ne.home_feed().await {
+        Ok(f) => println!(
+            "ne home_feed: daily={} listen={} rec_pl={} charts={}",
+            f.daily_tracks.len(),
+            f.everyone_listening.len(),
+            f.recommended_playlists.len(),
+            f.charts.len()
+        ),
+        Err(e) => println!("ne home_feed ERR: {e:?}"),
+    }
+    match ne.search("太聪明 陈绮贞", 5, 0).await {
+        Ok(s) => {
+            println!("ne search: tracks={} pl={}", s.tracks.len(), s.playlists.len());
+            if let Some(t) = s.tracks.first() {
+                println!("ne top1: {} ({}) cover={:?}", t.title, t.raw_id, t.cover_url);
+                match ne.lyrics(&t.raw_id).await {
+                    Ok(l) => println!("ne lyrics: lines={} word={} trans={}", l.lines.len(), l.has_word_timing, l.has_translation),
+                    Err(e) => println!("ne lyrics ERR: {e:?}"),
+                }
+            }
+        }
+        Err(e) => println!("ne search ERR: {e:?}"),
+    }
+    match ne.start_qr_login().await {
+        Ok(q) => println!("ne qr: key_len={} img_len={}", q.key.len(), q.qr_image_data_url.len()),
+        Err(e) => println!("ne qr ERR: {e:?}"),
+    }
+
+    println!("=== QQMUSIC ===");
+    match qq.home_feed().await {
+        Ok(f) => println!(
+            "qq home_feed: daily={} listen={} rec_pl={} charts={}",
+            f.daily_tracks.len(),
+            f.everyone_listening.len(),
+            f.recommended_playlists.len(),
+            f.charts.len()
+        ),
+        Err(e) => println!("qq home_feed ERR: {e:?}"),
+    }
+    match qq.search("太聪明 陈绮贞", 5, 0).await {
+        Ok(s) => {
+            println!("qq search: tracks={} pl={}", s.tracks.len(), s.playlists.len());
+            if let Some(t) = s.tracks.first() {
+                println!("qq top1: {} ({}) cover={:?}", t.title, t.raw_id, t.cover_url);
+                match qq.lyrics(&t.raw_id).await {
+                    Ok(l) => println!("qq lyrics: lines={} word={} trans={}", l.lines.len(), l.has_word_timing, l.has_translation),
+                    Err(e) => println!("qq lyrics ERR: {e:?}"),
+                }
+            }
+        }
+        Err(e) => println!("qq search ERR: {e:?}"),
+    }
+    match qq.start_qr_login().await {
+        Ok(q) => println!("qq qr: key_len={} img_len={}", q.key.len(), q.qr_image_data_url.len()),
+        Err(e) => println!("qq qr ERR: {e:?}"),
+    }
+}
