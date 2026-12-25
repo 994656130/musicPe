@@ -1,8 +1,15 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import {
+  ArrowLeftRight,
   ChevronDown,
   Heart,
-  ListPlus,
+  ListMusic,
   Music2,
   Pause,
   Play,
@@ -16,9 +23,18 @@ import { DepthLyricsView } from './DepthLyricsView';
 import { SquigglySeekbar } from './SquigglySeekbar';
 import { Cover } from './Cover';
 import { QueueList } from './QueueList';
+import { QualityMenu } from './QualityMenu';
 import { artistNames, formatTime } from '../utils/format';
 
 type SubView = 'cover' | 'lyrics' | 'queue';
+
+interface DragState {
+  startX: number;
+  startY: number;
+  startT: number;
+  dy: number;
+  active: boolean;
+}
 
 export function MobileImmersive({ open }: { open: boolean }) {
   const app = useApp();
@@ -28,6 +44,10 @@ export function MobileImmersive({ open }: { open: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const animsRef = useRef<Animation[]>([]);
+  const dragRef = useRef<DragState | null>(null);
+  const draggedRef = useRef(false);
+  const dragResetTimerRef = useRef<number | null>(null);
+  const dragDismissYRef = useRef<number | null>(null);
   const openRef = useRef(open);
   openRef.current = open;
   const track = app.currentTrack;
@@ -47,7 +67,7 @@ export function MobileImmersive({ open }: { open: boolean }) {
     }
     const stored = app.immersiveOriginRef.current?.capsule ?? null;
     const liveCap = document.querySelector<HTMLElement>('[data-player-capsule]');
-    const rect = open && stored && stored.width > 0 ? stored : (liveCap ? liveCap.getBoundingClientRect() : stored);
+    const rect = open && stored && stored.width > 0 ? stored : liveCap ? liveCap.getBoundingClientRect() : stored;
     const w = Math.max(1, root.clientWidth || window.innerWidth);
     const h = Math.max(1, root.clientHeight || window.innerHeight);
     const collapsed =
@@ -79,14 +99,33 @@ export function MobileImmersive({ open }: { open: boolean }) {
         );
       }
     } else {
-      const anim = root.animate(
-        [
-          { clipPath: expanded, opacity: 1 },
-          { clipPath: collapsed, opacity: 0.85, offset: 0.78 },
-          { clipPath: collapsed, opacity: 0 },
-        ],
-        { duration: 340, easing: 'cubic-bezier(0.32, 0.08, 0.24, 1)', fill: 'forwards' },
-      );
+      const dragY = dragDismissYRef.current;
+      dragDismissYRef.current = null;
+      const anim =
+        dragY !== null
+          ? root.animate(
+              [
+                {
+                  transform: `translate3d(0, ${dragY.toFixed(1)}px, 0) scale(${(1 - Math.min(dragY / 2200, 0.06)).toFixed(4)})`,
+                  borderRadius: `${Math.min(dragY * 0.2, 28).toFixed(1)}px`,
+                  opacity: 1,
+                },
+                {
+                  transform: `translate3d(0, ${Math.max(h, dragY + 260).toFixed(1)}px, 0) scale(0.92)`,
+                  borderRadius: '28px',
+                  opacity: 0.2,
+                },
+              ],
+              { duration: 260, easing: 'cubic-bezier(0.32, 0.08, 0.24, 1)', fill: 'forwards' },
+            )
+          : root.animate(
+              [
+                { clipPath: expanded, opacity: 1 },
+                { clipPath: collapsed, opacity: 0.85, offset: 0.78 },
+                { clipPath: collapsed, opacity: 0 },
+              ],
+              { duration: 340, easing: 'cubic-bezier(0.32, 0.08, 0.24, 1)', fill: 'forwards' },
+            );
       animsRef.current.push(anim);
       void anim.finished.then(
         () => {
@@ -97,6 +136,86 @@ export function MobileImmersive({ open }: { open: boolean }) {
     }
   }, [open, mounted, app.reducedMotion, app.immersiveOriginRef]);
 
+  const onDragStart = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!open) return;
+    const target = e.target as HTMLElement;
+    if (!target.closest('.m-imm-top, .m-cover-view')) return;
+    if (target.closest('button, input, [role="slider"], .qmenu-wrap, .lyrics-scroll, .m-queue-list')) return;
+    if (dragResetTimerRef.current !== null) {
+      window.clearTimeout(dragResetTimerRef.current);
+      dragResetTimerRef.current = null;
+    }
+    draggedRef.current = false;
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      startT: performance.now(),
+      dy: 0,
+      active: false,
+    };
+  };
+
+  const onDragMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = dragRef.current;
+    const root = rootRef.current;
+    if (!st || !root) return;
+    const dy = e.clientY - st.startY;
+    const dx = e.clientX - st.startX;
+    if (!st.active) {
+      if (dy <= 10 || dy <= Math.abs(dx) * 1.25) return;
+      st.active = true;
+      draggedRef.current = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // 忽略非活动指针捕获
+      }
+    }
+    st.dy = Math.max(0, dy);
+    root.style.transition = '';
+    root.style.transform = `translate3d(0, ${st.dy}px, 0) scale(${1 - Math.min(st.dy / 2200, 0.06)})`;
+    root.style.borderRadius = `${Math.min(st.dy * 0.2, 28)}px`;
+  };
+
+  const onDragEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = dragRef.current;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // 忽略已释放指针
+      }
+    }
+    if (!st || !st.active) {
+      draggedRef.current = false;
+      return;
+    }
+    const root = rootRef.current;
+    if (!root) return;
+    const velocity = st.dy / Math.max(1, performance.now() - st.startT);
+    if (st.dy > 96 || velocity > 0.55) {
+      dragDismissYRef.current = st.dy;
+      root.style.transition = '';
+      root.style.transform = '';
+      root.style.borderRadius = '';
+      draggedRef.current = false;
+      app.setImmersive(false);
+      return;
+    }
+    root.style.transition =
+      'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1)';
+    root.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    root.style.borderRadius = '0';
+    dragResetTimerRef.current = window.setTimeout(() => {
+      dragResetTimerRef.current = null;
+      root.style.transition = '';
+      root.style.transform = '';
+      root.style.borderRadius = '';
+      draggedRef.current = false;
+    }, 360);
+  };
+
   if (!track || !mounted) return null;
 
   const resolved = app.payload?.resolvedTrack ?? track;
@@ -104,6 +223,28 @@ export function MobileImmersive({ open }: { open: boolean }) {
   const liked = app.liked.has(resolved.id);
   const restMs = Math.max(0, app.durationMs - app.currentTimeMs);
   const upcoming = Math.max(0, app.queue.items.length - (app.queue.currentIndex ?? -1) - 1);
+  const lines = app.lyric?.lines ?? [];
+  let previewIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].startMs <= app.currentTimeMs) previewIdx = i;
+    else break;
+  }
+  const previewLine = previewIdx >= 0 ? lines[previewIdx] : null;
+  const previewSub = previewLine?.translation ?? (previewIdx >= 0 ? (lines[previewIdx + 1]?.text ?? null) : null);
+
+  const handleStageTap = () => {
+    if (draggedRef.current) {
+      draggedRef.current = false;
+      return;
+    }
+    setSub('lyrics');
+  };
+
+  const handleStageKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    handleStageTap();
+  };
 
   const seekbar = (
     <SquigglySeekbar
@@ -122,12 +263,24 @@ export function MobileImmersive({ open }: { open: boolean }) {
       aria-label={app.isPlaying ? '暂停' : '播放'}
       onClick={app.togglePlay}
     >
-      {app.isPlaying ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" />}
+      {app.isPlaying ? (
+        <Pause size={26} fill="currentColor" />
+      ) : (
+        <Play size={26} fill="currentColor" className="m-play-glyph" />
+      )}
     </button>
   );
 
   return (
-    <div ref={rootRef} className={`m-imm${open ? ' open' : ''}`} aria-hidden={!open}>
+    <div
+      ref={rootRef}
+      className={`m-imm${open ? ' open' : ''}`}
+      aria-hidden={!open}
+      onPointerDown={onDragStart}
+      onPointerMove={onDragMove}
+      onPointerUp={onDragEnd}
+      onPointerCancel={onDragEnd}
+    >
       <FluidCoverCanvas coverUrl={cover} seed={track.id} reducedMotion={app.reducedMotion || !open} />
 
       <header className="m-imm-top">
@@ -143,7 +296,7 @@ export function MobileImmersive({ open }: { open: boolean }) {
             </span>
           </button>
         ) : (
-          <div className="m-imm-drag" data-tauri-drag-region />
+          <div className="m-imm-pill" aria-hidden="true" />
         )}
         <div className="m-imm-acts">
           {sub === 'lyrics' && (
@@ -157,44 +310,77 @@ export function MobileImmersive({ open }: { open: boolean }) {
               译
             </button>
           )}
-          <button
-            type="button"
-            className="m-imm-btn"
-            aria-label={liked ? '取消喜欢' : '喜欢'}
-            onClick={() => app.toggleLike(resolved)}
-          >
-            <Heart size={18} className={liked ? 'liked' : ''} />
-          </button>
-          <button type="button" className="m-imm-btn" aria-label="换源" onClick={() => app.openDialog('fallback')}>
-            <ListPlus size={18} />
-          </button>
         </div>
       </header>
 
       <div ref={bodyRef} className="m-imm-body">
         {sub === 'cover' && (
           <div className="m-cover-view">
-            <div className={`m-cover-wrap${app.isPlaying ? ' playing' : ''}`}>
-              <AlbumCoverStage
-                url={cover}
-                style={app.coverStyle}
-                playing={app.isPlaying && open}
-                reducedMotion={app.reducedMotion}
-                iconSize={44}
-                className="m-cover-stage"
-              />
-            </div>
-            <div className="m-meta min0">
-              <h1 className="m-title ellipsis">{track.title}</h1>
-              <p className="m-sub ellipsis">{artistNames(resolved)}</p>
-            </div>
-            <div className="m-progress">
-              {seekbar}
-              <div className="m-times tnum">
-                <span>{formatTime(app.currentTimeMs)}</span>
-                <span>{formatTime(app.durationMs)}</span>
+            <div
+              className="m-stage-tap"
+              role="button"
+              tabIndex={0}
+              aria-label="查看歌词"
+              onClick={handleStageTap}
+              onKeyDown={handleStageKey}
+            >
+              <div className={`m-cover-wrap${app.isPlaying ? ' playing' : ''}`}>
+                <AlbumCoverStage
+                  url={cover}
+                  style={app.coverStyle}
+                  playing={app.isPlaying && open}
+                  reducedMotion={app.reducedMotion}
+                  iconSize={46}
+                  className="m-cover-stage"
+                />
+              </div>
+              <div className="m-lyric-preview">
+                <span className="m-lyric-preview-line ellipsis">{previewLine?.text ?? ''}</span>
+                <span className="m-lyric-preview-sub ellipsis">{previewSub ?? ''}</span>
               </div>
             </div>
+
+            <div className="m-meta-row">
+              <div className="m-meta min0">
+                <h1 className="m-title ellipsis">{track.title}</h1>
+                <p className="m-sub ellipsis">{artistNames(resolved)}</p>
+              </div>
+              <div className="m-meta-acts">
+                <button
+                  type="button"
+                  className="m-meta-btn"
+                  aria-label={liked ? '取消喜欢' : '喜欢'}
+                  onClick={() => app.toggleLike(resolved)}
+                >
+                  <Heart size={20} className={liked ? 'liked' : ''} />
+                </button>
+                <button
+                  type="button"
+                  className="m-meta-btn"
+                  aria-label="换源"
+                  onClick={() => app.openDialog('fallback')}
+                >
+                  <ArrowLeftRight size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="m-progress">
+              {seekbar}
+              <div className="m-times-bar tnum">
+                <span>{formatTime(app.currentTimeMs)}</span>
+                <QualityMenu
+                  value={app.settings.preferredQuality}
+                  actual={app.payload?.quality}
+                  tone="dark"
+                  reducedMotion={app.reducedMotion}
+                  onSelect={(q) => app.patchSettings({ preferredQuality: q })}
+                  buttonClassName="m-qual-pill"
+                />
+                <span>-{formatTime(restMs)}</span>
+              </div>
+            </div>
+
             <div className="m-ctrls">
               <button
                 type="button"
@@ -232,6 +418,8 @@ export function MobileImmersive({ open }: { open: boolean }) {
                 showTranslation={showTranslation}
                 reducedMotion={app.reducedMotion}
                 onSeek={app.seekTo}
+                tapToToggle
+                onTapStage={() => setSub('cover')}
               />
             </div>
             <div className="m-lyrics-foot">
@@ -301,7 +489,7 @@ export function MobileImmersive({ open }: { open: boolean }) {
       <footer className="m-imm-foot">
         <button
           type="button"
-          className={sub === 'lyrics' ? 'on' : ''}
+          className={`m-imm-foot-btn${sub === 'lyrics' ? ' on' : ''}`}
           aria-label="歌词"
           aria-pressed={sub === 'lyrics'}
           onClick={() => setSub(sub === 'lyrics' ? 'cover' : 'lyrics')}
@@ -310,12 +498,12 @@ export function MobileImmersive({ open }: { open: boolean }) {
         </button>
         <button
           type="button"
-          className={sub === 'queue' ? 'on' : ''}
+          className={`m-imm-foot-btn${sub === 'queue' ? ' on' : ''}`}
           aria-label="播放队列"
           aria-pressed={sub === 'queue'}
           onClick={() => setSub(sub === 'queue' ? 'cover' : 'queue')}
         >
-          <ListPlus size={19} />
+          <ListMusic size={19} />
         </button>
       </footer>
     </div>

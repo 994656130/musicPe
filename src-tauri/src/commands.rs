@@ -12,7 +12,8 @@ use tauri::Window;
 use crate::{
     AppResult, AppState,
     mobile_audio::{
-        LoopPayload, MobileAudio, NativeAudioState, NativeLoadPayload, SeekPayload, VolumePayload,
+        LoopPayload, MobileAudio, NativeAudioState, NativeLoadPayload, SeekPayload, StatusBarPayload,
+        VolumePayload,
     },
     playback::{self, PlaybackPayload},
     smtc::MediaBridge,
@@ -471,4 +472,20 @@ pub async fn native_audio_get_state(app: AppHandle) -> AppResult<NativeAudioStat
 #[tauri::command]
 pub fn native_audio_get_state() -> AppResult<NativeAudioState> {
     Ok(NativeAudioState::default())
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn native_set_status_bar_style(app: AppHandle, payload: StatusBarPayload) -> AppResult<()> {
+    app.state::<MobileAudio<tauri::Wry>>()
+        .set_status_bar_style(payload)
+        .await
+        .map_err(crate::AppError::NativeAudio)
+}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub fn native_set_status_bar_style(payload: StatusBarPayload) -> AppResult<()> {
+    let _ = payload;
+    Ok(())
 }

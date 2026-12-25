@@ -190,6 +190,7 @@ pub fn run() {
             commands::native_audio_set_volume,
             commands::native_audio_set_loop,
             commands::native_audio_get_state,
+            commands::native_set_status_bar_style,
         ])
         .run(tauri::generate_context!());
     if let Err(error) = result {

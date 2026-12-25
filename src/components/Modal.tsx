@@ -40,6 +40,7 @@ export function Modal({ open, title, onClose, className = '', children }: Props)
       }}
     >
       <div className="modal-panel" ref={panelRef} tabIndex={-1}>
+        <div className="modal-grabber" aria-hidden="true" />
         <header className="modal-head">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="icon-btn" aria-label="关闭" onClick={onClose}>

@@ -18,49 +18,68 @@ export function MyPage() {
   return (
     <div className="m-page">
       <div className="m-my-head">
-        <Cover url={main?.avatarUrl ?? null} className="m-my-avatar" iconSize={26} />
-        <div className="min0">
-          <div className="m-my-name ellipsis">{main?.nickname ?? '未登录'}</div>
-          <div className="m-badges">
-            {logged.length > 0 ? (
-              logged.map((a) => (
-                <span key={a.platform} className="m-badge">
-                  <PlatformDot platform={a.platform} size={6} />
-                  {a.vipLabel ?? (a.platform === 'netease' ? '网易云' : 'QQ音乐')}
+        <button type="button" className="m-my-profile min0" onClick={() => app.openDialog('account')}>
+          <Cover url={main?.avatarUrl ?? null} className="m-my-avatar" iconSize={26} />
+          <span className="min0">
+            <span className="m-my-name ellipsis">{main?.nickname ?? '未登录'}</span>
+            <span className="m-badges">
+              {logged.length > 0 ? (
+                logged.map((a) => (
+                  <span key={a.platform} className="m-badge">
+                    <PlatformDot platform={a.platform} size={6} />
+                    {a.vipLabel ?? (a.platform === 'netease' ? '网易云' : 'QQ音乐')}
+                  </span>
+                ))
+              ) : (
+                <span className="m-badge as-link">
+                  <User size={11} />
+                  登录账号
                 </span>
-              ))
-            ) : (
-              <button type="button" className="m-badge as-link" onClick={() => app.openDialog('account')}>
-                <User size={11} />
-                登录账号
-              </button>
-            )}
-          </div>
-        </div>
-        <button type="button" className="icon-btn" aria-label="设置" onClick={() => app.openDialog('settings')}>
+              )}
+            </span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className="icon-btn m-my-settings"
+          aria-label="设置"
+          onClick={() => app.openDialog('settings')}
+        >
           <Settings size={18} />
         </button>
       </div>
 
       <div className="m-duo">
-        <button type="button" className="m-like-card" onClick={playLiked}>
-          <span className="m-like-top">
-            <Heart size={15} fill="currentColor" />
+        <button type="button" className="m-stat-card m-like-card" onClick={playLiked}>
+          <span className="m-stat-top">
+            <span className="m-like-tile">
+              <Heart size={15} />
+            </span>
             <span className="m-like-play">
               <Play size={11} fill="currentColor" />
             </span>
           </span>
-          <span className="m-card-title">我喜欢</span>
-          <span className="m-card-sub ellipsis">{likedList.length ? `${formatCount(likedList.length)} 首单曲` : '还没有歌曲'}</span>
+          <span className="m-card-meta min0">
+            <span className="m-card-title">我喜欢</span>
+            <span className="m-card-sub ellipsis">
+              {likedList.length ? `${formatCount(likedList.length)} 首单曲` : '还没有歌曲'}
+            </span>
+          </span>
         </button>
-        <button type="button" className="m-recent-card" onClick={() => app.navigate({ kind: 'recent' })}>
+        <button
+          type="button"
+          className="m-stat-card m-recent-card"
+          onClick={() => app.navigate({ kind: 'recent' })}
+        >
           <span className="m-recent-covers">
-            {app.recent.slice(0, 2).map((t, i) => (
+            {app.recent.slice(0, 3).map((t, i) => (
               <Cover key={`${t.id}-${i}`} url={t.coverUrl} className="m-recent-thumb" iconSize={12} />
             ))}
           </span>
-          <span className="m-card-title">最近播放</span>
-          <span className="m-card-sub ellipsis">{app.recent.length ? `${app.recent.length} 首` : '还没有记录'}</span>
+          <span className="m-card-meta min0">
+            <span className="m-card-title">最近播放</span>
+            <span className="m-card-sub ellipsis">{app.recent.length ? `${app.recent.length} 首` : '还没有记录'}</span>
+          </span>
         </button>
       </div>
 

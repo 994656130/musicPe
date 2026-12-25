@@ -1,7 +1,10 @@
-import { Home, Pause, Play, Search, User } from 'lucide-react';
+import { useEffect } from 'react';
+import { Home, Pause, Play, Search, SkipForward, User } from 'lucide-react';
 import { useApp, type PageKind } from '../state/store';
 import { PageView } from '../pages/PageView';
 import { Cover } from './Cover';
+import { artistNames } from '../utils/format';
+import * as api from '../services/tauri';
 
 type IconComponent = typeof Home;
 
@@ -15,28 +18,38 @@ export function MobileShell() {
   const app = useApp();
   const pageKey = `${app.page.kind}:${app.page.rawId ?? ''}`;
 
+  useEffect(() => {
+    void api.nativeSetStatusBarStyle(app.immersive);
+    return () => {
+      void api.nativeSetStatusBarStyle(false);
+    };
+  }, [app.immersive]);
+
   return (
     <div className="m-shell">
       <main className="m-scroll scroll" key={pageKey}>
         <PageView />
       </main>
 
-      <div className="m-dock">
-        <nav className="m-nav glass" aria-label="主导航">
-          {NAV.map(({ kind, label, Icon }) => (
-            <button
-              key={kind}
-              type="button"
-              className={`m-nav-btn${app.page.kind === kind ? ' on' : ''}`}
-              aria-current={app.page.kind === kind ? 'page' : undefined}
-              onClick={() => app.navigate({ kind })}
-            >
-              <Icon size={19} strokeWidth={1.9} />
-              <span>{label}</span>
-            </button>
-          ))}
+      <div className="m-dock-stack">
+        {app.currentTrack && <MiniPlayer />}
+        <nav className="m-tabbar" aria-label="主导航">
+          {NAV.map(({ kind, label, Icon }) => {
+            const active = app.page.kind === kind;
+            return (
+              <button
+                key={kind}
+                type="button"
+                className={`m-tab${active ? ' on' : ''}`}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => app.navigate({ kind })}
+              >
+                <Icon size={20} strokeWidth={active ? 2.2 : 1.85} />
+                <span className="m-tab-label">{label}</span>
+              </button>
+            );
+          })}
         </nav>
-        <MiniPlayer />
       </div>
     </div>
   );
@@ -46,7 +59,13 @@ function MiniPlayer() {
   const app = useApp();
   const track = app.currentTrack;
   if (!track) return null;
-  const cover = app.payload?.resolvedTrack?.coverUrl ?? track.coverUrl;
+  const resolved = app.payload?.resolvedTrack ?? track;
+  const cover = resolved.coverUrl ?? track.coverUrl;
+  const pct =
+    app.durationMs > 0
+      ? Math.min(100, Math.max(0, (app.currentTimeMs / app.durationMs) * 100))
+      : 0;
+
   return (
     <div className="m-mini glass" data-player-capsule>
       <button
@@ -59,18 +78,29 @@ function MiniPlayer() {
         }}
       >
         <div data-player-cover>
-          <Cover url={cover} className="m-mini-cover" iconSize={13} />
+          <Cover url={cover} className="m-mini-cover" iconSize={16} />
         </div>
-        <span className="m-mini-title ellipsis">{track.title}</span>
+        <div className="m-mini-info min0">
+          <span className="m-mini-title ellipsis">{track.title}</span>
+          <span className="m-mini-artist ellipsis">{artistNames(resolved)}</span>
+        </div>
       </button>
-      <button
-        type="button"
-        className="m-mini-play"
-        aria-label={app.isPlaying ? '暂停' : '播放'}
-        onClick={app.togglePlay}
-      >
-        {app.isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
-      </button>
+      <div className="m-mini-ctrls">
+        <button
+          type="button"
+          className="m-mini-btn"
+          aria-label={app.isPlaying ? '暂停' : '播放'}
+          onClick={app.togglePlay}
+        >
+          {app.isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+        </button>
+        <button type="button" className="m-mini-btn" aria-label="下一首" onClick={app.next}>
+          <SkipForward size={17} fill="currentColor" />
+        </button>
+      </div>
+      <div className="m-mini-progress" aria-hidden="true">
+        <span className="m-mini-progress-fill" style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }

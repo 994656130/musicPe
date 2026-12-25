@@ -51,10 +51,8 @@ export function HomeSkeleton() {
 export function MobileHomeSkeleton() {
   return (
     <div className="skel-stage" aria-busy="true" aria-label="加载首页内容">
-      <div className="m-duo">
-        <div className="skel skel-m-tile" />
-        <div className="skel skel-m-tile" />
-      </div>
+      <div className="skel skel-m-hero" />
+      <div className="skel skel-m-chart" />
 
       <section className="m-section">
         <div className="skel skel-line skel-h2" />

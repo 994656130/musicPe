@@ -2,6 +2,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -247,8 +248,9 @@ body::-webkit-scrollbar {
 /* 提示 */
 .toast {
   position: fixed;
-  top: 16px;
+  top: calc(14px + env(safe-area-inset-top, 0px));
   left: 50%;
+  max-width: calc(100vw - 32px);
   z-index: 400;
   padding: 9px 18px;
   border-radius: 999px;

@@ -57,6 +57,12 @@ pub struct LoopPayload {
     pub loop_one: bool,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusBarPayload {
+    pub light_icons: bool,
+}
+
 #[cfg(target_os = "android")]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EmptyPayload {}
@@ -113,6 +119,10 @@ impl<R: Runtime> MobileAudio<R> {
 
     pub async fn get_state(&self) -> Result<NativeAudioState, String> {
         self.call("getState", EmptyPayload {}).await
+    }
+
+    pub async fn set_status_bar_style(&self, payload: StatusBarPayload) -> Result<(), String> {
+        self.call("setStatusBarStyle", payload).await
     }
 }
 

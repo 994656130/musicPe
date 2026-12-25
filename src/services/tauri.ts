@@ -79,6 +79,11 @@ export const getCoverProxyUrl = async (url: string): Promise<string> => {
   return resolved;
 };
 
+export const nativeSetStatusBarStyle = (lightIcons: boolean) =>
+  isTauri()
+    ? invoke<void>('native_set_status_bar_style', { payload: { lightIcons } }).catch(() => {})
+    : Promise.resolve();
+
 export const windowMinimize = () => invoke<void>('window_minimize');
 export const windowToggleMaximize = () => invoke<void>('window_toggle_maximize');
 export const windowClose = () => invoke<void>('window_close');

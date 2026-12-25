@@ -12,6 +12,7 @@ import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -60,6 +61,11 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     @InvokeArg
     data class LoopArgs(
         var loopOne: Boolean = false
+    )
+
+    @InvokeArg
+    data class StatusBarArgs(
+        var lightIcons: Boolean = false
     )
 
     private var webView: WebView? = null
@@ -245,6 +251,17 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
         fallbackLoopOne = args.loopOne
         withController { ctrl ->
             ctrl.repeatMode = if (args.loopOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            invoke.resolve()
+        }
+    }
+
+    @Command
+    fun setStatusBarStyle(invoke: Invoke) {
+        val args = invoke.parseArgs(StatusBarArgs::class.java)
+        mainHandler.post {
+            val insets = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+            insets.isAppearanceLightStatusBars = !args.lightIcons
+            insets.isAppearanceLightNavigationBars = !args.lightIcons
             invoke.resolve()
         }
     }
