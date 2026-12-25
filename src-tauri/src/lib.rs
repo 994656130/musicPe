@@ -1,4 +1,5 @@
 mod commands;
+mod lx;
 mod mobile_audio;
 mod playback;
 mod smtc;
@@ -9,6 +10,7 @@ mod tests;
 mod tray;
 
 use std::path::Path;
+use std::sync::Arc;
 
 use parking_lot::Mutex;
 use player_engine::{EngineError, QueueManager, QueueState, Store, StreamProxy};
@@ -35,6 +37,8 @@ pub enum AppError {
     NativeAudio(String),
     #[error("{0}")]
     Update(String),
+    #[error("{0}")]
+    Lx(String),
 }
 
 impl Serialize for AppError {
@@ -51,17 +55,23 @@ pub struct AppState {
     proxy: StreamProxy,
     netease: NeteaseProvider,
     qqmusic: QqMusicProvider,
+    lx_store: Arc<lx::LxStore>,
+    lx_host: lx::LxHost,
 }
 
 impl AppState {
     async fn open(dir: &Path) -> AppResult<Self> {
         std::fs::create_dir_all(dir)?;
         let store = Store::open(dir.join("musicpe.db"))?;
+        let lx_store = Arc::new(lx::LxStore::open(dir)?);
+        let lx_host = lx::LxHost::start(lx_store.clone()).await?;
         let state = Self {
             queue: Mutex::new(QueueManager::new(store.queue()?)?),
             proxy: StreamProxy::start(dir, store.clone()).await?,
             netease: NeteaseProvider::new()?,
             qqmusic: QqMusicProvider::new()?,
+            lx_store,
+            lx_host,
             store,
         };
         state.restore_accounts()?;
@@ -178,6 +188,13 @@ pub fn run() {
             commands::update_settings,
             commands::get_cache_stats,
             commands::clear_cache,
+            commands::list_lx_sources,
+            commands::import_lx_source,
+            commands::remove_lx_source,
+            commands::set_lx_source_enabled,
+            commands::set_lx_source_platforms,
+            commands::get_lx_runner_url,
+            commands::prepare_lx_playback,
             commands::export_backup,
             commands::import_backup,
             commands::sync_media_metadata,

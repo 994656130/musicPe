@@ -1,16 +1,65 @@
 import { useRef, useState } from 'react';
-import { Download, Upload } from 'lucide-react';
+import { Download, Trash2, Upload } from 'lucide-react';
 import * as api from '../services/tauri';
+import {
+  importLxSource,
+  removeLxSource,
+  setLxSourceEnabled,
+  type LxSourceView,
+} from '../services/lxSources';
+import { useLxSources } from '../hooks/useLxSources';
 import { useApp } from '../state/store';
 import type { AudioQuality } from '../types/music';
 import { Modal } from '../components/Modal';
 import { QUALITY_LABEL, QUALITY_ORDER } from '../utils/format';
 
+const LX_PLATFORM_LABEL: Record<string, string> = {
+  kw: '酷我',
+  kg: '酷狗',
+  tx: 'QQ',
+  wy: '网易',
+  mg: '咪咕',
+  local: '本地',
+};
+
+function lxStatusLabel(source: LxSourceView): string {
+  if (!source.enabled) return '已停用';
+  if (source.status === 'ready') return '已就绪';
+  if (source.status === 'error') return source.error ?? '初始化失败';
+  if (source.status === 'loading') return '初始化中…';
+  return '未启动';
+}
+
 export function SettingsDialog() {
   const app = useApp();
   const open = app.dialog === 'settings';
   const fileRef = useRef<HTMLInputElement>(null);
+  const jsFileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [lxBusy, setLxBusy] = useState(false);
+  const lxSources = useLxSources();
+
+  const doImportLx = (file: File) => {
+    setLxBusy(true);
+    void file.text().then(
+      (text) => {
+        importLxSource(text).then(
+          (meta) => {
+            setLxBusy(false);
+            app.showToast(`已导入音源：${meta.name}`);
+          },
+          (err) => {
+            setLxBusy(false);
+            app.showToast(String(err) || '导入音源失败');
+          },
+        );
+      },
+      () => {
+        setLxBusy(false);
+        app.showToast('读取音源文件失败');
+      },
+    );
+  };
 
   const doExport = () => {
     setBusy(true);
@@ -102,6 +151,85 @@ export function SettingsDialog() {
           onChange={(e) => app.patchSettings({ minimizeToTray: e.target.checked })}
         />
       </label>
+
+      <div className="set-block lx-block">
+        <div className="set-row">
+          <span>自定义音源</span>
+          <button
+            type="button"
+            className="pill-btn ghost"
+            disabled={lxBusy}
+            onClick={() => jsFileRef.current?.click()}
+          >
+            <Upload size={14} />
+            {lxBusy ? '导入中…' : '导入音源'}
+          </button>
+        </div>
+        {lxSources.length === 0 ? (
+          <p className="lx-hint">
+            支持导入洛雪（LX Music）自定义源 .js 文件，仅用于解析网易云 / QQ 音乐的播放链接。
+          </p>
+        ) : (
+          <ul className="lx-list">
+            {lxSources.map((source) => (
+              <li key={source.id} className="lx-item">
+                <div className="lx-info">
+                  <span className="lx-name">
+                    {source.name}
+                    {source.version ? ` v${source.version}` : ''}
+                  </span>
+                  <span className={`lx-status lx-status-${source.enabled ? source.status : 'off'}`}>
+                    {lxStatusLabel(source)}
+                  </span>
+                  {Object.keys(source.platforms).length > 0 && (
+                    <span className="lx-caps">
+                      {Object.entries(source.platforms)
+                        .map(
+                          ([key, caps]) =>
+                            `${LX_PLATFORM_LABEL[key] ?? key} ${caps.qualitys.join('/') || '—'}`,
+                        )
+                        .join(' · ')}
+                    </span>
+                  )}
+                </div>
+                <div className="lx-actions">
+                  <input
+                    type="checkbox"
+                    aria-label={`启用 ${source.name}`}
+                    checked={source.enabled}
+                    onChange={(e) =>
+                      void setLxSourceEnabled(source.id, e.target.checked).catch(() =>
+                        app.showToast('操作失败'),
+                      )
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="lx-remove"
+                    aria-label={`删除 ${source.name}`}
+                    onClick={() =>
+                      void removeLxSource(source.id).catch(() => app.showToast('删除失败'))
+                    }
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <input
+          ref={jsFileRef}
+          type="file"
+          accept=".js,text/javascript,application/javascript"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) doImportLx(file);
+          }}
+        />
+      </div>
 
       <div className="set-backup">
         <button type="button" className="pill-btn ghost" disabled={busy} onClick={doExport}>

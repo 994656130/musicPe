@@ -13,6 +13,7 @@ import {
   subscribeNativeAudio,
   type NativeLoadPayload,
 } from '../services/tauri';
+import { prepareLxPlayback, resolveLxStream } from '../services/lxSources';
 import type { AudioQuality, PlaybackPayload, QueueState } from '../types/music';
 
 interface PlayerOptions {
@@ -114,7 +115,18 @@ export function useAudioPlayer({
       .then((p) => {
         if (!cancelled) setPayload(p);
       })
-      .catch(() => {
+      .catch(async () => {
+        if (cancelled) return;
+        try {
+          const resolved = await resolveLxStream(track, quality);
+          if (resolved) {
+            const p = await prepareLxPlayback(track, resolved.url, resolved.qualityTag);
+            if (!cancelled) setPayload(p);
+            return;
+          }
+        } catch {
+          // 音源解析失败时继续走统一错误提示
+        }
         if (cancelled) return;
         setIsPlaying(false);
         onError('这首歌暂时无法播放');

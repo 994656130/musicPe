@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use player_engine::{
     Store, StreamProxy,
     matcher::{pick_best_fallback, score_candidate},
@@ -119,5 +121,50 @@ pub async fn prepare(
         proxy_url: proxy.register_stream(key, stream),
         resolved_track,
         fallback_match,
+    })
+}
+
+/// 用洛雪（LX）自定义源返回的音频地址注册播放流。
+pub fn prepare_lx(
+    store: &Store,
+    proxy: &StreamProxy,
+    track: Track,
+    url: &str,
+    quality_tag: &str,
+) -> AppResult<PlaybackPayload> {
+    let (quality, format, bitrate_kbps) = match quality_tag {
+        "128k" => (AudioQuality::Standard, "mp3", 128),
+        "320k" => (AudioQuality::High, "mp3", 320),
+        "flac" => (AudioQuality::Lossless, "flac", 999),
+        "flac24bit" => (AudioQuality::HiRes, "flac", 2000),
+        _ => return Err(AppError::Lx("音源返回了不支持的音质".into())),
+    };
+    let parsed = reqwest::Url::parse(url).map_err(|_| AppError::Lx("音源返回的链接无效".into()))?;
+    if !matches!(parsed.scheme(), "http" | "https") || url.len() > 2048 {
+        return Err(AppError::Lx("音源返回的链接无效".into()));
+    }
+    let mut headers = HashMap::new();
+    headers.insert(
+        "User-Agent".to_string(),
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            .to_string(),
+    );
+    let stream = StreamInfo {
+        url: url.to_string(),
+        headers,
+        quality,
+        format: format.to_string(),
+        bitrate_kbps,
+        expires_at_ms: None,
+    };
+    store.record_recent(&track)?;
+    let key = format!("lx:{}:{}:{quality:?}", track.platform.as_str(), track.raw_id);
+    Ok(PlaybackPayload {
+        quality,
+        format: format.to_string(),
+        bitrate_kbps,
+        proxy_url: proxy.register_stream(key, stream),
+        resolved_track: track,
+        fallback_match: None,
     })
 }

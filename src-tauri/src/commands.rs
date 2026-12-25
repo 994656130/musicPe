@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use player_engine::{CacheStats, QueueState, Settings, matcher::rank_candidates};
 use provider_core::{
     AudioQuality, AuthAccount, FallbackMatch, HomeFeed, LyricDocument, Platform, Playlist,
@@ -11,6 +13,7 @@ use tauri::Window;
 
 use crate::{
     AppResult, AppState,
+    lx::{LxPlatformCaps, LxSourceMeta},
     mobile_audio::{
         LoopPayload, MobileAudio, NativeAudioState, NativeLoadPayload, SeekPayload, StatusBarPayload,
         VolumePayload,
@@ -268,6 +271,57 @@ pub fn get_cache_stats(state: State<'_, AppState>) -> AppResult<CacheStats> {
 #[tauri::command]
 pub async fn clear_cache(state: State<'_, AppState>) -> AppResult<()> {
     Ok(state.proxy.clear_cache().await?)
+}
+
+#[tauri::command]
+pub fn list_lx_sources(state: State<'_, AppState>) -> Vec<LxSourceMeta> {
+    state.lx_store.list()
+}
+
+#[tauri::command]
+pub fn import_lx_source(state: State<'_, AppState>, script: String) -> AppResult<LxSourceMeta> {
+    state.lx_store.import(&script)
+}
+
+#[tauri::command]
+pub fn remove_lx_source(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    state.lx_store.remove(&id)
+}
+
+#[tauri::command]
+pub fn set_lx_source_enabled(
+    state: State<'_, AppState>,
+    id: String,
+    enabled: bool,
+) -> AppResult<LxSourceMeta> {
+    state.lx_store.set_enabled(&id, enabled)
+}
+
+#[tauri::command]
+pub fn set_lx_source_platforms(
+    state: State<'_, AppState>,
+    id: String,
+    platforms: BTreeMap<String, LxPlatformCaps>,
+) -> AppResult<LxSourceMeta> {
+    state.lx_store.set_platforms(&id, platforms)
+}
+
+#[tauri::command]
+pub fn get_lx_runner_url(state: State<'_, AppState>, id: String) -> AppResult<String> {
+    if state.lx_store.get(&id).is_none() {
+        return Err(crate::AppError::Lx("音源不存在".into()));
+    }
+    Ok(state.lx_host.runner_url(&id))
+}
+
+#[tauri::command]
+pub fn prepare_lx_playback(
+    state: State<'_, AppState>,
+    track: Track,
+    url: String,
+    quality_tag: String,
+) -> AppResult<PlaybackPayload> {
+    playback::prepare_lx(&state.store, &state.proxy, track, &url, &quality_tag)
 }
 
 #[tauri::command]

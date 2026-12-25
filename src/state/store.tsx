@@ -12,6 +12,7 @@ import {
 import { isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import * as api from '../services/tauri';
+import { initLxSources } from '../services/lxSources';
 import { useAudioPlayer } from '../hooks/useAudioPlayer';
 import { usePrefersReducedMotion } from '../hooks/useMediaQuery';
 import type {
@@ -288,6 +289,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void api.getAppVersion().then(setAppVersion, () => {});
+    void initLxSources();
     const timer = window.setTimeout(() => checkForUpdates(false), 3000);
     return () => window.clearTimeout(timer);
     // 仅启动时静默检查一次
