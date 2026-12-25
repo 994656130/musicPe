@@ -99,16 +99,17 @@
 }
 
 .imm-body {
-  --imm-left-w: clamp(248px, min(33vw, calc(100dvh - 350px)), 360px);
+  --imm-left-w: clamp(260px, min(33vw, calc(100dvh - 340px)), 376px);
   display: grid;
-  grid-template-columns: var(--imm-left-w) minmax(0, 1fr);
+  grid-template-columns: var(--imm-left-w) minmax(320px, 460px);
+  justify-content: center;
   align-items: stretch;
-  gap: clamp(52px, 7vw, 108px);
+  gap: clamp(56px, 6.8vw, 100px);
   width: 100%;
-  max-width: 1180px;
+  max-width: 1080px;
   margin: 0 auto;
   min-height: 0;
-  padding: 0 clamp(40px, 6vw, 84px);
+  padding: 0 clamp(44px, 6vw, 80px);
 }
 
 .imm-left {
@@ -140,6 +141,11 @@
   min-height: 0;
 }
 
+.imm-pane {
+  position: absolute;
+  inset: 0;
+}
+
 .imm-lyrics-box .lyrics-scroll {
   position: absolute;
   top: -22px;
@@ -167,6 +173,71 @@
   padding: 7px 0 54%;
 }
 
+.imm-lyrics-box .lyric-line {
+  padding: 12px 0;
+}
+
+.imm-lyrics-box .lyric-text {
+  font-size: clamp(25px, 2.5vw, 31px);
+  line-height: 1.42;
+  font-weight: 680;
+}
+
+.imm-queue-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.imm-queue-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+  padding-bottom: 12px;
+}
+
+.imm-queue-head h2 {
+  font-size: 17px;
+  font-weight: 660;
+  color: #ffffff;
+}
+
+.imm-queue-count {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.imm-queue-scroll {
+  flex: 1;
+  min-height: 0;
+  padding-right: 4px;
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 36px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 36px), transparent 100%);
+}
+
+.imm-queue-pane .track-title {
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.imm-queue-pane .track-sub,
+.imm-queue-pane .queue-dur {
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.imm-queue-pane .icon-btn {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.imm-queue-pane .icon-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.imm-queue-pane .handle-dots {
+  color: rgba(255, 255, 255, 0.45);
+}
+
 .imm-lyric-tools {
   display: flex;
   align-items: center;
@@ -177,38 +248,37 @@
   padding-left: 2px;
 }
 
-.imm-trans-btn {
+.imm-tool-btn {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 12.5px;
-  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.72);
   transition: background 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.16s var(--ease);
 }
 
-.imm-trans-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.24);
+.imm-tool-btn.text {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.imm-tool-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.26);
   color: #fff;
 }
 
-.imm-trans-btn:active:not(:disabled) {
+.imm-tool-btn:active {
   transform: scale(0.93);
 }
 
-.imm-trans-btn.on {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.28);
+.imm-tool-btn.on {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.32);
   color: #fff;
-}
-
-.imm-trans-btn:disabled {
-  opacity: 0.28;
 }
 
 .imm-cover-wrap {

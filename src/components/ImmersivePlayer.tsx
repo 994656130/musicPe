@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   Heart,
+  ListMusic,
   ListPlus,
   Pause,
   Play,
@@ -16,6 +17,7 @@ import {
 import { useApp } from '../state/store';
 import { FluidCoverCanvas } from './FluidCoverCanvas';
 import { DepthLyricsView } from './DepthLyricsView';
+import { QueueList } from './QueueList';
 import { SquigglySeekbar } from './SquigglySeekbar';
 import { BlurSwapText, CrossfadeCover, MorphToggleIcon } from './MotionPrimitives';
 import { QualityMenu } from './QualityMenu';
@@ -56,6 +58,7 @@ function capsuleClipInset(rect: DOMRect | null, w: number, h: number): string {
 export function ImmersivePlayer({ open }: { open: boolean }) {
   const app = useApp();
   const [showTranslation, setShowTranslation] = useState(true);
+  const [rightTab, setRightTab] = useState<'lyrics' | 'queue'>('lyrics');
   const [mounted, setMounted] = useState(open);
   const rootRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLElement>(null);
@@ -374,26 +377,61 @@ export function ImmersivePlayer({ open }: { open: boolean }) {
 
           <section ref={rightRef} className="imm-right">
             <div className="imm-lyrics-box">
-              <DepthLyricsView
-                lyric={app.lyric}
-                loading={app.lyricLoading}
-                currentTimeMs={app.currentTimeMs}
-                showTranslation={showTranslation}
-                reducedMotion={app.reducedMotion}
-                onSeek={app.seekTo}
-              />
+              {rightTab === 'lyrics' ? (
+                <div key="lyrics" className="imm-pane stage-enter">
+                  <DepthLyricsView
+                    lyric={app.lyric}
+                    loading={app.lyricLoading}
+                    currentTimeMs={app.currentTimeMs}
+                    showTranslation={showTranslation}
+                    reducedMotion={app.reducedMotion}
+                    onSeek={app.seekTo}
+                  />
+                </div>
+              ) : (
+                <div key="queue" className="imm-pane imm-queue-pane stage-enter">
+                  <div className="imm-queue-head">
+                    <h2>接下来播放</h2>
+                    <span className="imm-queue-count tnum">{app.queue.items.length} 首</span>
+                  </div>
+                  <div className="imm-queue-scroll scroll">
+                    {app.queue.items.length > 0 ? (
+                      <QueueList
+                        queue={app.queue}
+                        isPlaying={app.isPlaying}
+                        onPlay={app.playQueueIndex}
+                        onRemove={app.removeQueueItem}
+                        onReorder={app.reorderQueueItems}
+                      />
+                    ) : (
+                      <p className="lyrics-empty">队列是空的</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
             <div className="imm-lyric-tools">
+              {hasTranslation && rightTab === 'lyrics' && (
+                <button
+                  type="button"
+                  className={`imm-tool-btn text${showTranslation ? ' on' : ''}`}
+                  aria-label="切换译文"
+                  aria-pressed={showTranslation}
+                  title={showTranslation ? '隐藏译文' : '显示译文'}
+                  onClick={() => setShowTranslation((v) => !v)}
+                >
+                  译
+                </button>
+              )}
               <button
                 type="button"
-                className={`imm-trans-btn${showTranslation && hasTranslation ? ' on' : ''}`}
-                aria-label="切换译文"
-                aria-pressed={showTranslation}
-                disabled={!hasTranslation}
-                title={hasTranslation ? (showTranslation ? '隐藏译文' : '显示译文') : '暂无译文'}
-                onClick={() => setShowTranslation((v) => !v)}
+                className={`imm-tool-btn${rightTab === 'queue' ? ' on' : ''}`}
+                aria-label={rightTab === 'queue' ? '返回歌词' : '播放队列'}
+                aria-pressed={rightTab === 'queue'}
+                title={rightTab === 'queue' ? '返回歌词' : '播放队列'}
+                onClick={() => setRightTab((v) => (v === 'lyrics' ? 'queue' : 'lyrics'))}
               >
-                译
+                <ListMusic size={15} />
               </button>
             </div>
           </section>
