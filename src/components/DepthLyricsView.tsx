@@ -4,7 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { Play } from 'lucide-react';
 import type { LyricDocument, LyricLine } from '../types/music';
@@ -52,7 +52,7 @@ export function DepthLyricsView({
   const suppressRef = useRef(0);
   const programmaticRef = useRef(0);
   const scrubTimerRef = useRef<number | null>(null);
-  const tapStartRef = useRef<{ x: number; y: number } | null>(null);
+  const lastUserScrollRef = useRef(0);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [scrubShown, setScrubShown] = useState(false);
 
@@ -88,6 +88,7 @@ export function DepthLyricsView({
 
   const onScroll = () => {
     if (performance.now() < programmaticRef.current) return;
+    lastUserScrollRef.current = performance.now();
     suppressRef.current = performance.now() + 3000;
     if (!tapToToggle) return;
     const container = containerRef.current;
@@ -110,32 +111,25 @@ export function DepthLyricsView({
     scrubTimerRef.current = window.setTimeout(() => setScrubShown(false), 2600);
   };
 
-  const onTapDown = (e: ReactPointerEvent<HTMLElement>) => {
+  const handleStageClick = (e: ReactMouseEvent<HTMLElement>) => {
     if (!tapToToggle) return;
     if ((e.target as HTMLElement).closest('.lyrics-seek-bar')) return;
-    tapStartRef.current = { x: e.clientX, y: e.clientY };
-  };
-
-  const onTapUp = (e: ReactPointerEvent<HTMLElement>) => {
-    const start = tapStartRef.current;
-    tapStartRef.current = null;
-    if (!tapToToggle || !start) return;
-    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) return;
+    if (performance.now() - lastUserScrollRef.current < 180) return;
     onTapStage?.();
-  };
-
-  const onTapCancel = () => {
-    tapStartRef.current = null;
   };
 
   const scrubLine = scrubIndex !== null ? (lines[scrubIndex] ?? null) : null;
 
   if (loading) {
-    return <LyricsSkeleton />;
+    return (
+      <div className="lyrics-tap-box" style={{ height: '100%' }} onClick={tapToToggle ? handleStageClick : undefined}>
+        <LyricsSkeleton />
+      </div>
+    );
   }
   if (!lines.length) {
     return (
-      <div className="lyrics-empty" onPointerDown={onTapDown} onPointerUp={onTapUp} onPointerCancel={onTapCancel}>
+      <div className="lyrics-empty" onClick={tapToToggle ? handleStageClick : undefined}>
         暂无歌词
       </div>
     );
@@ -147,9 +141,7 @@ export function DepthLyricsView({
         ref={containerRef}
         className="lyrics-scroll"
         onScroll={onScroll}
-        onPointerDown={onTapDown}
-        onPointerUp={onTapUp}
-        onPointerCancel={onTapCancel}
+        onClick={tapToToggle ? handleStageClick : undefined}
       >
         <div className="lyrics-inner">
           {lines.map((line, i) => {

@@ -440,7 +440,7 @@
   overflow-x: auto;
   margin: 0 -18px;
   padding: 0 18px 6px;
-  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
 }
 
 .m-listen-card {
@@ -450,7 +450,6 @@
   flex: 0 0 132px;
   width: 132px;
   text-align: left;
-  scroll-snap-align: start;
   transition: transform 0.16s var(--ease);
 }
 
